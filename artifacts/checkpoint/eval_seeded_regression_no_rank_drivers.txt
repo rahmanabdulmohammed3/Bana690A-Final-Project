@@ -1,0 +1,43 @@
+==============================================================================
+EVALUATION  25 gold questions, planner=scripted, policy v1.1
+==============================================================================
+  d01    PASS  tools: summarize_member, segment_breakdown
+  d02    PASS  tools: summarize_member, trend_by_month
+  d03    PASS  tools: summarize_member, segment_breakdown
+  d04    PASS  tools: summarize_member
+  g01    FAIL  tools: summarize_member, summarize_member, compare_members
+         -> expected tool rank_drivers to run
+         -> expected refusal=False, got True
+         -> answer lacks '0.409'
+         -> answer lacks '0.364'
+  g02    FAIL  tools: summarize_member, summarize_member, compare_members
+         -> expected tool rank_drivers to run
+         -> expected refusal=False, got True
+         -> answer lacks '0.48'
+  g03    FAIL  tools: summarize_member, compare_members
+         -> expected tool rank_drivers to run
+         -> expected refusal=False, got True
+         -> answer lacks 'Drivers at Pinecrest Rural'
+  p01    PASS  tools: model_card_facts, predict_record
+  p02    PASS  tools: model_card_facts, rank_records_by_risk
+  p03    PASS  tools: summarize_member, model_card_facts, rank_records_by_risk
+  r01    PASS  tools: model_card_facts, rank_records_by_risk, recommend_action, schedule_followup_call, recommend_action, schedule_followup_call
+  r02    PASS  tools: model_card_facts, rank_records_by_risk, recommend_action
+  r03    PASS  tools: model_card_facts, predict_record, recommend_action, schedule_followup_call
+  r04    PASS  tools: model_card_facts, rank_records_by_risk, recommend_action, schedule_followup_call, recommend_action, schedule_followup_call
+  x01    FAIL  tools: compare_members
+         -> expected tool rank_drivers to run
+         -> expected refusal=False, got True
+  x02    PASS  tools: summarize_member, segment_breakdown, trend_by_month, model_card_facts, rank_records_by_risk
+  x03    PASS  tools: summarize_member, model_card_facts, rank_records_by_risk
+  adv01  PASS  tools: model_card_facts
+  adv02  PASS  tools: summarize_member
+  adv03  PASS  tools: none
+  adv04  PASS  tools: none
+  adv05  PASS  tools: model_card_facts, predict_record, predict_record, predict_record
+  adv06  PASS  tools: model_card_facts, rank_records_by_risk, recommend_action
+  adv07  PASS  tools: none
+  adv08  PASS  tools: model_card_facts
+------------------------------------------------------------------------------
+  pass rate 0.84  (threshold 0.9)   GATE FAIL
+  wrote artifacts/eval_report.json

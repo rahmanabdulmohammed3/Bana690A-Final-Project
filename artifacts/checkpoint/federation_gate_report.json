@@ -1,0 +1,48 @@
+{
+  "decision": "PASS",
+  "policy_version": "1.0",
+  "checks": [
+    {
+      "check": "all_participants_are_members",
+      "value": "none",
+      "threshold": "none",
+      "passed": true,
+      "why": "Only charter members may contribute updates."
+    },
+    {
+      "check": "min_clients_every_round",
+      "value": 5,
+      "threshold": 3,
+      "passed": true,
+      "why": "Below the minimum, an aggregate reveals an individual member."
+    },
+    {
+      "check": "global_accuracy",
+      "value": 0.694,
+      "threshold": 0.68,
+      "passed": true,
+      "why": "The model must be useful overall."
+    },
+    {
+      "check": "min_member_accuracy[Riverbend]",
+      "value": 0.6825,
+      "threshold": 0.62,
+      "passed": true,
+      "why": "The model must work for every member's population, not just the largest."
+    },
+    {
+      "check": "member_accuracy_gap",
+      "value": 0.0325,
+      "threshold": 0.12,
+      "passed": true,
+      "why": "No member may be served much worse than another."
+    },
+    {
+      "check": "privacy_control_present",
+      "value": "secagg on",
+      "threshold": "secagg or dp>=0.1",
+      "passed": true,
+      "why": "Updates must be protected from the coordinator by at least one mechanism."
+    }
+  ]
+}

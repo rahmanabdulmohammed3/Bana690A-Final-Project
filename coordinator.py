@@ -24,7 +24,7 @@ from specialists import _data as D  # noqa: E402
 
 LENS = {
     "diagnostic": ["why", "differ", "compare", "driver", "cause", "versus", " vs ", "explain"],
-    "predictive": ["predict", "will ", "risk", "likely", "high-risk", "high risk", "score"],
+    "predictive": ["predict", "will ", "risk", "likely", "high-risk", "high risk", "score", "accura", "model card"],
     "prescriptive": ["should", "recommend", "whom", "who do we", "what to do", "action", "call first", "reorder", "isolate", "hold", "outreach", "restructure"],
     "descriptive": ["how many", "rate", "trend", "which segment", "which ward", "breakdown", "summar", "volume", "mix", "by month", "drive", "carry"],
 }
@@ -83,7 +83,7 @@ class ScriptedCoordinator:
         if "predictive" in lenses or "prescriptive" in lenses:
             plan.append(("model_card_facts", {}))
             if rids:
-                for rid in rids[:3]:
+                for rid in rids:   # no cap here: the policy's max_records_per_task enforces the budget, not the planner
                     plan.append(("predict_record", {"member": members[0], "record_id": rid}))
             else:
                 plan.append(("rank_records_by_risk", {"member": members[0], "top_k": 3, **({"month": month} if month else {})}))

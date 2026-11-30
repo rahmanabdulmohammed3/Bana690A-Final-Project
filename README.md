@@ -53,6 +53,17 @@ artifacts/                run-time evidence (logs, gate reports, cards, eval rep
 | 5 | Gold set (20+, 5+ adversarial), eval gate threshold justified in this README; CI green; fails on a seeded regression | `evaluation/run_eval.py` and the Actions tab |
 | 6 | Governance package in `docs/`; demo logs in `artifacts/demo/`; video; contribution statements | Dec 11 |
 
+## Evaluation gate threshold
+
+CI fails below a gold-set pass rate of **0.90** (`.github/workflows/ci.yml`). CI uses the scripted planner, which is deterministic, so any failure is a real regression rather than noise. With 25 gold questions, 0.90 tolerates at most 2 failures. At the template's 0.85, removing `rank_drivers` from the allow list (4 of 25 failing, pass rate 0.84) failed by only one question (`artifacts/checkpoint/eval_seeded_regression_no_rank_drivers.txt`).
+
+## Evidence for the governance documents
+
+```
+python experiments/run_experiments.py      # federation experiments E1-E6 -> artifacts/experiments/results.md
+bash experiments/checkpoint_runs.sh        # seven coordinator runs, audit summary, agent card -> artifacts/checkpoint/
+```
+
 ## Using the OpenAI planner
 
 ```

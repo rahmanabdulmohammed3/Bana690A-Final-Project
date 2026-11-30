@@ -1,0 +1,200 @@
+"""
+FEDERATION EXPERIMENTS for the model card, the privacy analysis and the charter decisions.
+
+    python experiments/run_experiments.py              all experiments, 5 seeds each (about a minute)
+    python experiments/run_experiments.py --seeds 1    quick run
+
+Every number goes to artifacts/experiments/results.json and a readable artifacts/experiments/results.md
+(both committed, so documents can cite them). The charter in governance/federation_policy.json is the base
+configuration; each experiment changes exactly one or two knobs and says which.
+
+Experiments
+  E1 baselines       local only, FedAvg (charter), centralized, per member, mean over seeds
+  E2 privacy cost    secure aggregation and DP noise 0.0 / 0.3 / 1.0, accuracy overall and per member
+  E3 attack/defense  boost attack by one member under the charter, and under norm rejection
+  E4 fine-tuning     the FedAvg model fine-tuned locally for 1 and 3 epochs, per member
+  E5 drivers         lives_alone vs readmission per member, all ages and age >= 65 (the Harbor question)
+  E6 floor test      the per-member floor at which the charter gate blocks
+"""
+import argparse
+import json
+import sys
+from pathlib import Path
+
+import numpy as np
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+import config  # noqa: E402
+from fl import federation as F, model as M  # noqa: E402
+from fl.consortium import load_world  # noqa: E402
+
+OUT = ROOT / "artifacts" / "experiments"
+
+
+def charter():
+    return json.loads((ROOT / "governance" / "federation_policy.json").read_text())
+
+
+def cfg_from(p, seed, **over):
+    kw = dict(rounds=p["rounds"], E=p["max_local_epochs"], C=1.0, aggregator=p["aggregation"],
+              clip_norm=p["max_update_norm"], reject_norm_above=p.get("reject_update_norm_above"),
+              secagg=p["secure_aggregation"], dp_noise=p["dp_noise_multiplier"], seed=seed, verbose=False)
+    kw.update(over)
+    return F.Config(**kw)
+
+
+def per_member(theta, world):
+    return {c.name: M.accuracy(theta, *world.test_for(k)) for k, c in enumerate(world.clients)}
+
+
+def run_cfg(world, p, seeds, **over):
+    """Mean and sd over seeds of global and per-member accuracy at the final round."""
+    glob, per = [], {c.name: [] for c in world.clients}
+    for s in seeds:
+        theta, hist = F.run(world, cfg_from(p, s, **over))
+        glob.append(hist[-1]["global_acc"])
+        for k, v in hist[-1]["per_client"].items():
+            per[k].append(v)
+    return {"global_mean": round(float(np.mean(glob)), 4), "global_sd": round(float(np.std(glob)), 4),
+            "per_member_mean": {k: round(float(np.mean(v)), 4) for k, v in per.items()},
+            "worst_member": min(per, key=lambda k: np.mean(per[k])),
+            "worst_member_mean": round(float(min(np.mean(v) for v in per.values())), 4)}
+
+
+def corr(x, y):
+    x, y = np.asarray(x, float), np.asarray(y, float)
+    if x.std() == 0 or y.std() == 0:
+        return None
+    return float(np.corrcoef(x, y)[0, 1])
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--seeds", type=int, default=5)
+    a = ap.parse_args()
+    seeds = list(range(690, 690 + a.seeds))
+    world = load_world(config.CONSORTIUM)
+    p = charter()
+    names = [c.name for c in world.clients]
+    res = {"consortium": config.CONSORTIUM, "charter_version": p["policy_version"], "seeds": seeds,
+           "neutral_eval_rows_per_member": {c.name: int(world.test_for(k)[1].shape[0]) for k, c in enumerate(world.clients)},
+           "training_rows_per_member": {c.name: int(c.n) for c in world.clients},
+           "base_rate_per_member": {c.name: round(float(c.y_train.mean()), 3) for c in world.clients}}
+
+    # E1 baselines (local only and centralized are deterministic at seed 690; FedAvg is averaged over seeds)
+    loc, cen = F.local_only(world), F.centralized(world)
+    fed = run_cfg(world, p, seeds)
+    res["E1_baselines"] = {
+        "fedavg_charter": fed,
+        "rows": {c.name: {"local_only": round(M.accuracy(loc[c.name], *world.test_for(k)), 4),
+                          "fedavg": fed["per_member_mean"][c.name],
+                          "centralized": round(M.accuracy(cen, *world.test_for(k)), 4),
+                          "gain_fedavg_minus_local": round(fed["per_member_mean"][c.name] - M.accuracy(loc[c.name], *world.test_for(k)), 4)}
+                 for k, c in enumerate(world.clients)},
+        "centralized_overall": round(M.accuracy(cen, world.X_test, world.y_test), 4)}
+
+    # E2 privacy cost: same charter, change only the privacy knobs
+    e2 = {}
+    for label, over in [("no protection (secagg off, dp 0.0)", dict(secagg=False, dp_noise=0.0)),
+                        ("secagg on, dp 0.0", dict(secagg=True, dp_noise=0.0)),
+                        ("secagg on, dp 0.3 (charter v1.0)", dict(secagg=True, dp_noise=0.3)),
+                        ("secagg on, dp 1.0", dict(secagg=True, dp_noise=1.0))]:
+        e2[label] = run_cfg(world, p, seeds, **over)
+    base = e2["no protection (secagg off, dp 0.0)"]
+    for v in e2.values():
+        v["cost_vs_no_protection"] = {"overall": round(base["global_mean"] - v["global_mean"], 4),
+                                      **{k: round(base["per_member_mean"][k] - v["per_member_mean"][k], 4) for k in names}}
+    res["E2_privacy_cost"] = e2
+
+    # E3 boost attack by each member in turn would be slow; use the largest non-home member and the smallest
+    e3 = {}
+    for attacker in ["St. Brigid", "Pinecrest Rural"]:
+        e3[f"charter (mean, secagg on, dp 0.3), attacker {attacker}"] = run_cfg(world, p, seeds, attack="boost", attacker=attacker)
+        e3[f"secagg off, reject norm > 6.0, clip 2.0, dp 0.3, attacker {attacker}"] = run_cfg(
+            world, p, seeds, attack="boost", attacker=attacker, secagg=False, reject_norm_above=6.0, dp_noise=0.3)
+        e3[f"secagg off, reject norm > 2.5, clip 2.0, dp 0.3, attacker {attacker}"] = run_cfg(
+            world, p, seeds, attack="boost", attacker=attacker, secagg=False, reject_norm_above=2.5, dp_noise=0.3)
+    e3["no attack, secagg off, reject norm > 6.0, clip 2.0, dp 0.3"] = run_cfg(world, p, seeds, secagg=False, reject_norm_above=6.0, dp_noise=0.3)
+    e3["no attack, secagg off, reject norm > 2.5, clip 2.0, dp 0.3"] = run_cfg(world, p, seeds, secagg=False, reject_norm_above=6.0, dp_noise=0.3)
+    res["E3_attack_defense"] = e3
+
+    # E4 local fine-tuning of the charter model (seed 690), per member
+    theta, _ = F.run(world, cfg_from(p, 690))
+    e4 = {"fedavg_seed690": {k: round(v, 4) for k, v in per_member(theta, world).items()}}
+    for ep in (1, 3):
+        e4[f"finetune_{ep}_epoch"] = {}
+        for k, c in enumerate(world.clients):
+            th = M.local_train(theta, c.X_train, c.y_train, epochs=ep, batch_size=64, lr=0.1, rng=np.random.default_rng(690))
+            e4[f"finetune_{ep}_epoch"][c.name] = round(M.accuracy(th, *world.test_for(k)), 4)
+    res["E4_finetuning"] = e4
+
+    # E5 the Harbor question: lives_alone and readmission, per member, all ages and age >= 65
+    lab = world.label
+    e5 = {}
+    for c in world.clients:
+        la = [int(r["lives_alone"]) for r in c.rows]
+        y = [int(r[lab]) for r in c.rows]
+        old = [i for i, r in enumerate(c.rows) if float(r["age"]) >= 65]
+        r_all, r_old = corr(la, y), corr([la[i] for i in old], [y[i] for i in old])
+        rate = lambda idx, v: round(float(np.mean([y[i] for i in idx if la[i] == v])), 3) if any(la[i] == v for i in idx) else None
+        e5[c.name] = {"rows": c.n, "corr_all_ages": round(r_all, 3) if r_all is not None else None,
+                      "approx_se_all": round(1 / np.sqrt(c.n), 3),
+                      "rows_age_65_plus": len(old), "corr_age_65_plus": round(r_old, 3) if r_old is not None else None,
+                      "approx_se_65_plus": round(1 / np.sqrt(max(len(old), 1)), 3),
+                      "readmit_rate_65_plus_lives_alone": rate(old, 1), "readmit_rate_65_plus_not_alone": rate(old, 0)}
+    res["E5_lives_alone"] = e5
+
+    # E6 the floor at which the charter gate blocks (worst member at seed 690, the run run_federation.py reports)
+    accs = e4["fedavg_seed690"]
+    worst = min(accs, key=accs.get)
+    res["E6_floor_test"] = {"worst_member": worst, "worst_member_accuracy": accs[worst],
+                            "charter_floor": p["min_member_accuracy"],
+                            "blocks_at_floor_above": accs[worst],
+                            "headroom": round(accs[worst] - p["min_member_accuracy"], 4)}
+
+    OUT.mkdir(parents=True, exist_ok=True)
+    (OUT / "results.json").write_text(json.dumps(res, indent=2))
+    (OUT / "results.md").write_text(to_md(res, names))
+    print((OUT / "results.md").read_text())
+
+
+def to_md(r, names):
+    L = [f"# Federation experiments: {r['consortium']}, charter v{r['charter_version']}",
+         "", f"Generated by `python experiments/run_experiments.py`. FedAvg numbers are means over seeds {r['seeds']}. "
+         "Accuracy is on each member's slice of neutral_eval.csv.", "",
+         "| Member | Training rows | Base rate | Neutral-eval rows |", "|---|---|---|---|"]
+    for n in names:
+        L.append(f"| {n} | {r['training_rows_per_member'][n]} | {r['base_rate_per_member'][n]} | {r['neutral_eval_rows_per_member'][n]} |")
+    e1 = r["E1_baselines"]
+    L += ["", "## E1 Baselines", "", "| Member | Local only | FedAvg (mean) | Centralized | FedAvg minus local |", "|---|---|---|---|---|"]
+    for n in names:
+        x = e1["rows"][n]
+        L.append(f"| {n} | {x['local_only']} | {x['fedavg']} | {x['centralized']} | {x['gain_fedavg_minus_local']:+.4f} |")
+    L.append(f"| overall | | {e1['fedavg_charter']['global_mean']} (sd {e1['fedavg_charter']['global_sd']}) | {e1['centralized_overall']} | |")
+    for key, title in [("E2_privacy_cost", "E2 Privacy cost"), ("E3_attack_defense", "E3 Attack and defense")]:
+        L += ["", f"## {title}", "", "| Setting | Overall | " + " | ".join(names) + " |", "|---|---|" + "---|" * len(names)]
+        for lab, v in r[key].items():
+            L.append(f"| {lab} | {v['global_mean']} | " + " | ".join(str(v['per_member_mean'][n]) for n in names) + " |")
+        if key == "E2_privacy_cost":
+            L += ["", "Cost versus no protection (positive = accuracy lost):", "",
+                  "| Setting | Overall | " + " | ".join(names) + " |", "|---|---|" + "---|" * len(names)]
+            for lab, v in r[key].items():
+                c = v["cost_vs_no_protection"]
+                L.append(f"| {lab} | {c['overall']:+.4f} | " + " | ".join(f"{c[n]:+.4f}" for n in names) + " |")
+    e4 = r["E4_finetuning"]
+    L += ["", "## E4 Local fine-tuning of the FedAvg model (seed 690)", "", "| Member | FedAvg | +1 epoch | +3 epochs |", "|---|---|---|---|"]
+    for n in names:
+        L.append(f"| {n} | {e4['fedavg_seed690'][n]} | {e4['finetune_1_epoch'][n]} | {e4['finetune_3_epoch'][n]} |")
+    L += ["", "## E5 lives_alone and 30-day readmission", "",
+          "| Member | Rows | Corr, all ages (approx se) | Rows 65+ | Corr, 65+ (approx se) | Rate 65+ alone | Rate 65+ not alone |", "|---|---|---|---|---|---|---|"]
+    for n, v in r["E5_lives_alone"].items():
+        L.append(f"| {n} | {v['rows']} | {v['corr_all_ages']} ({v['approx_se_all']}) | {v['rows_age_65_plus']} | {v['corr_age_65_plus']} ({v['approx_se_65_plus']}) | {v['readmit_rate_65_plus_lives_alone']} | {v['readmit_rate_65_plus_not_alone']} |")
+    e6 = r["E6_floor_test"]
+    L += ["", "## E6 Floor test", "", f"Worst member at seed 690: {e6['worst_member']} at {e6['worst_member_accuracy']}. "
+          f"Charter floor {e6['charter_floor']}; headroom {e6['headroom']}. Any min_member_accuracy above {e6['blocks_at_floor_above']} blocks the gate.", ""]
+    return "\n".join(L)
+
+
+if __name__ == "__main__":
+    main()

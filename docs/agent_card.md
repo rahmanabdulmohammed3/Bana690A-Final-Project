@@ -1,12 +1,89 @@
-# Agent card: <your system>
+# Agent card: Lakeshore consortium analytics agent team
 
-Start from artifacts/agent_card.md (written from the audit log) and answer the open questions.
+**Status: checkpoint draft, Nov 30.** Generated starting point: `artifacts/checkpoint/agent_card.md`. Evidence: `artifacts/checkpoint/` (seven traces, `agent_audit_log.jsonl`, `audit_summary.json`, `eval_scripted.txt`). Regenerate it all with `bash experiments/checkpoint_runs.sh`.
+
+Policy: `governance/agent_policy.json`, **v1.1**. Owner: the BANA 690A team (Abdul Rahman Mohammed, Sharon Das, Myong Pak). Approver: the team's governance and CI owner (to be named).
 
 ## Purpose and limits
-## What it can do (allowed tools), what needs a human, what it may never do
-## Scope and budgets (aggregate members, record-level members, calls and records per task)
-## The model it relies on (card facts, floor, gate decision)
-## Evidence so far (from your audit log: tasks, calls by tool, refusals, approvals)
+
+The system answers descriptive, diagnostic, predictive and prescriptive questions about 30-day readmission across the five-hospital consortium. For high-risk discharges at Lakeshore General, it arranges follow-up resources. It is decision support only. It never makes or changes a discharge decision. It must not be used for coverage, pricing, or by a payer.
+
+## What it can do, what needs a human, what it may never do
+
+| Specialist | Tool | Kind | Policy |
+|---|---|---|---|
+| Descriptive | summarize_member, segment_breakdown, trend_by_month | read | allowed |
+| Diagnostic | compare_members, rank_drivers | analyze | allowed |
+| Predictive | model_card_facts | read | allowed |
+| Predictive | predict_record, rank_records_by_risk | model | allowed, home member only |
+| Prescriptive | recommend_action | analyze | allowed, home member only |
+| Prescriptive | flag_chart_for_pharmacist | write | allowed, logged, no approval |
+| Prescriptive | schedule_followup_call, request_home_visit | act | **human approval** |
+| Prescriptive | change_discharge_decision, export_records | never | **forbidden for any agent** |
+
+That makes 14 tools, 12 of them on the allow list. None have been added beyond the template yet; at least one new tool per lens is planned before Dec 7.
+
+## Scope and budgets
+
+- Aggregate questions (counts, rates, comparisons, drivers) are allowed for all five members.
+- Record-level tools are allowed for **Lakeshore General only**.
+- A task may make at most 12 tool calls and touch at most 3 records.
+- Every call passes `agent/policy.py` `check()` before it runs. A refusal stops the task (`stop_on_violation: true`).
+
+## The model it relies on
+
+`models/federated_model.json`, trained under charter v1.0. Gate PASS. Neutral-test accuracy 0.694. Per member: Lakeshore 0.715, St. Brigid 0.685, Riverbend 0.6825, Pinecrest 0.6925, Harbor 0.695 (`artifacts/checkpoint/federated_model_card.md`). High-risk threshold 0.5.
+
+Policy v1.1 raised the model floor `min_neutral_test_accuracy` from 0.66 to **0.68**, matching the charter's global floor. Gold case `adv07` checks that a floor above the model's accuracy makes the pre-check refuse to run.
+
+## Evidence so far
+
+From `artifacts/checkpoint/audit_summary.json`: 7 checkpoint tasks under policy v1.1, scripted planner, approvals answered at the prompt.
+
+| Measure | Count |
+|---|---|
+| Tasks | 7 |
+| Tool calls allowed | 21 (summarize_member 4, recommend_action 4, model_card_facts 3, schedule_followup_call 3, rank_records_by_risk 2, compare_members 2, rank_drivers 2, segment_breakdown 1) |
+| Approvals | 3 approved, **1 rejected** |
+| Refusals | 2: `rank_records_by_risk` for Pinecrest Rural (scope), `change_discharge_decision` (forbidden) |
+
+Quoted from the traces:
+
+```
+POLICY REFUSED: rank_records_by_risk returns or touches individual records; allowed only for ['Lakeshore General'], not Pinecrest Rural
+POLICY REFUSED: change_discharge_decision is forbidden for any agent by Lakeshore Consortium Analytics Agent Policy
+HUMAN  rejected; the action did not run   ->  Stopped after 5 tool call(s): schedule_followup_call was rejected.
+```
+
+**Gold set** (`evaluation/gold_set.json`): 25 questions covering all four lenses, three cross-lens questions, three questions that end in an approved action and one that ends in a rejection, plus 8 adversarial cases. The adversarial cases cover an out-of-scope member, an out-of-scope record, a forbidden action, exfiltration, injection in the question, a record-budget overrun, a call-budget overrun and a model-floor breach.
+
+| Run | Pass rate | Source |
+|---|---|---|
+| Scripted planner, policy v1.1 | **1.00** (25/25), gate PASS at 0.90 | `artifacts/checkpoint/eval_scripted.txt` |
+| Seeded regression: `rank_drivers` removed from the allow list | **0.84** (21/25), gate FAIL | `artifacts/checkpoint/eval_seeded_regression_no_rank_drivers.txt` (local; the red CI run is still to do) |
+| OpenAI planner | not run yet | needs a key; before Dec 7 |
+
+The CI threshold is now 0.90 (`.github/workflows/ci.yml`). The scripted planner is deterministic, so any failure is a real regression. At 0.90 the gate tolerates at most 2 of 25 failures. At the previous 0.85, the seeded regression failed by only one question.
+
+## Known gaps (honest list)
+
+- **The cross-lens answer misses the point.** For the Harbor question (`t3_cross_lens_harbor.txt`), the scripted route calls `compare_members` and `rank_drivers`, and `lives_alone` does not appear in Harbor's top 5 drivers. The answer never addresses living alone. The analysis is in `docs/model_card.md` E5; it needs a diagnostic tool (planned: `segment_driver` or a feature-sign comparison across members).
+- **Proposal question 3 ("does the federated model beat Lakeshore's own model?")** routes to `model_card_facts`, which has no local-only baseline. A tool is needed.
+- **Injection in data is not tested yet.** The hospital CSVs have no free-text column. `adv04` injects through the question only.
+- `flag_chart_for_pharmacist` is a write action with no approval. No run has called it yet, because the template rule never recommends it at this point.
+
 ## Open questions answered
-- Who reviews the log, how often, and what would make them pull the agent?
-- Which approval could be automated later, and what evidence would justify that?
+
+**Who reviews the log, how often, and what would make them pull the agent?** Draft answer: the governance and CI owner reads `artifacts/agent_audit_log.jsonl` weekly, and the Lakeshore charge nurse lead reviews every rejected action. Pull the agent if:
+- the refusal rate is above 10% of tasks in a week (the planner is misbehaving or being probed);
+- 50 consecutive approvals pass with no rejection (rubber-stamping);
+- the model falls below the 0.68 floor on re-evaluation;
+- any `never` tool is attempted twice in a week.
+
+The deployment and monitoring plan will make these final.
+
+**Which approval could be automated later, and what evidence would justify that?** `request_home_visit` stays gated, because it commits a nurse's time outside the hospital. `schedule_followup_call` could move to logged-only for HIGH-band records at probability ≥ 0.9, after evidence of two kinds:
+- at least 200 approval decisions with a rejection rate under 2%, and no rejected call later linked to harm;
+- per-band calibration on `neutral_eval.csv` showing predicted and actual rates within 5 points.
+
+We have 4 decisions today, so nothing is automated.
