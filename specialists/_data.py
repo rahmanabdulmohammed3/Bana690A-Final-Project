@@ -32,3 +32,13 @@ def label():
 
 def features():
     return world().features
+
+
+def min_cell():
+    """Smallest group an outcome rate may be reported for. Policy as code: governance/agent_policy.json min_cell_size."""
+    import json
+    pol = json.loads((ROOT / "governance" / "agent_policy.json").read_text())
+    return int(pol.get("min_cell_size", 10))
+
+
+SUPPRESSED = "suppressed: fewer than min_cell_size rows"

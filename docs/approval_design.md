@@ -1,14 +1,14 @@
 # Approval design
 
-**Status: draft, Dec 1.** Policy: `governance/agent_policy.json` v1.1. Tool kinds as registered in code (`specialists/*.py`, `kind=`). Evidence: `artifacts/checkpoint/`.
+**Status: draft, Dec 1.** Policy: `governance/agent_policy.json` v1.2. Tool kinds as registered in code (`specialists/*.py`, `kind=`). Evidence: `artifacts/checkpoint/`.
 
 ## Every tool, classified
 
 | Tool | Verb | Kind | Human approval? | Why |
 |---|---|---|---|---|
 | summarize_member | count rows, rate, segment mix | read | No | Aggregates only, any member. Changes nothing. |
-| segment_breakdown | rate by ward or payer | read | No | Aggregates only. **Known gap:** small cells at Pinecrest (see `docs/privacy_analysis.md`); a minimum cell size is planned. |
-| trend_by_month | rate by month | read | No | Same as above; Pinecrest month 8 is a 3-patient cell. |
+| segment_breakdown | rate by ward or payer | read | No | Aggregates only. A rate over fewer than 10 rows is suppressed (`min_cell_size`, policy v1.2; `docs/privacy_analysis.md`). |
+| trend_by_month | rate by month | read | No | Same rule. At Pinecrest, 9 of 12 months are suppressed, including the 3-patient month 8. |
 | model_card_facts | report model provenance | read | No | Public facts about the model: accuracy, gate, prohibited uses. |
 | compare_members | compare two members | analyze | No | Aggregates and standardized mean differences only. |
 | rank_drivers | rank features by correlation | analyze | No | Aggregates only. |
@@ -28,32 +28,38 @@
 
 The person at the terminal is never the person who asked the question. In the Dec 7 demo, the instructor answers.
 
-**What the approver sees today** (`agent/loop.py:40` `ask_human`), quoted from `artifacts/checkpoint/t1_prescriptive_approved.txt`:
+**Before policy v1.2** the approver saw only the tool call:
 
 ```
-POLICY approval required: schedule_followup_call is high stakes under Lakeshore Consortium Analytics Agent Policy v1.1: a human must approve
 HUMAN  approval needed for schedule_followup_call({"member": "Lakeshore General", "record_id": "LG-02374", "note": "risk 0.936 (HIGH)"})
 approve? [y/n]
 ```
 
-**This is not enough to decide on.** The approver sees a record id and a probability, but not:
-- why the record is high risk (the drivers);
-- how good the model is;
-- what rule produced the recommendation;
-- what the alternative is.
+That was not enough to decide on. `recommend_action` computed the drivers, but the prompt dropped them. With only a number to go on, the safe habit is to approve, and that is how a rubber stamp starts (`docs/risk_register.md`, row 3).
 
-`recommend_action` already computes the drivers, but the prompt drops them. With only a number to go on, the safe habit is to approve, and that is how a rubber stamp starts (`docs/risk_register.md`, row 3).
+**What the approver sees now (policy v1.2)**, quoted from `artifacts/checkpoint/t1_prescriptive_approved.txt`:
 
-**What the approver should see** *(code change to `ask_human`, to do before Dec 7)*:
+```
+POLICY approval required: schedule_followup_call is high stakes under Lakeshore Consortium Analytics Agent Policy v1.2: a human must approve
+DECISION MATERIAL
+  record         LG-02374 at Lakeshore General: ward cardiology, payer medicaid, month 11, age 66
+  risk           probability 0.936 of readmitted_30d, band HIGH (high-risk threshold 0.5); from recommend_action earlier in this task
+  why            prior_admissions_12m = 3 (+1.11); comorbidity_index = 5 (+0.75); num_medications = 14 (+0.67)   [push on the log-odds: + raises risk]
+  model          accuracy 0.694 overall, 0.715 at Lakeshore General; gate PASS under Lakeshore Readmission Consortium Charter v1.0
+  rule           recommended schedule_followup_call. HIGH: first gated action; MEDIUM: first logged action; LOW: none. Replace this rule with your team's.
+  alternatives   request_home_visit (needs approval); flag_chart_for_pharmacist (logged, no approval); no action
+  if you say no  the action does not run, the task stops, and the rejection is logged with this screen
+HUMAN  approval needed for schedule_followup_call({"member": "Lakeshore General", "record_id": "LG-02374", "note": "risk 0.936 (HIGH)"})
+approve? [y/n]
+```
 
-| Field | Source |
-|---|---|
-| Patient record id, ward, month of discharge | the record (home member only) |
-| Probability, band, threshold 0.5 | `recommend_action` |
-| Top 3 drivers with direction | `recommend_action` (`drivers`) |
-| Model accuracy at Lakeshore (0.715), overall (0.694), gate PASS, charter version | `model_card_facts` |
-| The rule that chose this action, and the alternative (`flag_chart_for_pharmacist`, or no action) | `recommend_action` (`rule`) |
-| What happens on "no": the action does not run, the task stops, the rejection is logged | `agent/loop.py` |
+How it works:
+- `specialists/prescriptive.py` `approval_screen` builds the screen, and `agent/loop.py` `show_material` prints it before every approval.
+- The screen is built from the `recommend_action` result already in the task. If none ran, it computes one and says so.
+- The same lines are written into the audit log's `approval` event (field `material`), so the log records what the human saw when deciding (`tests/test_controls.py`).
+- The screen appears in `auto` and `deny` modes too, so evaluation traces show it.
+
+**Still weak:** the "rule" line shows that the recommendation rule is still the template's. Replacing it with our own rule is planned.
 
 **How a rejection is recorded.** The audit log gets an `approval` event with `outcome: "rejected"`. The action does not run, and the task stops with `Stopped after N tool call(s): ... was rejected` (`artifacts/checkpoint/t2_prescriptive_one_rejected.txt`). Rejections count as stops in the evaluation; gold case `r02` checks this. Each approval is asked separately and is never batched: two HIGH records gave two prompts in `t1`.
 

@@ -3,6 +3,9 @@ DESCRIPTIVE SPECIALIST: what happened. Aggregates only; a member's rows never le
 
 Working tools: summarize_member, segment_breakdown, trend_by_month.
 TODO for your team: at least one more (for example compare_month_over_month, top_segments_consortium_wide).
+
+Small-cell rule: segment_breakdown and trend_by_month never report an outcome rate over fewer than
+min_cell_size rows (governance/agent_policy.json). The count is reported as "fewer than N" and the rate as null.
 """
 from collections import Counter, defaultdict
 
@@ -29,12 +32,16 @@ def segment_breakdown(member, segment):
     if segment not in D.world().segments:
         return {"error": f"{segment} is not a segment column; choose from {D.world().segments}"}
     lab = D.label()
+    k_min = D.min_cell()
     tot, pos = Counter(), Counter()
     for r in c.rows:
         tot[r[segment]] += 1
         pos[r[segment]] += int(r[lab])
-    return {"member": member, "segment": segment,
-            "rates": {k: {"rows": tot[k], "outcome_rate": round(pos[k] / tot[k], 3)} for k in sorted(tot, key=lambda k: -pos[k] / tot[k])}}
+    shown = sorted((k for k in tot if tot[k] >= k_min), key=lambda k: -pos[k] / tot[k])
+    hidden = sorted(k for k in tot if tot[k] < k_min)
+    rates = {k: {"rows": tot[k], "outcome_rate": round(pos[k] / tot[k], 3)} for k in shown}
+    rates.update({k: {"rows": f"fewer than {k_min}", "outcome_rate": None, "note": D.SUPPRESSED} for k in hidden})
+    return {"member": member, "segment": segment, "rates": rates, "suppressed": hidden, "min_cell_size": k_min}
 
 
 @T.tool("trend_by_month", "Outcome rate by month (1 to 12) for one member.",
@@ -42,12 +49,17 @@ def segment_breakdown(member, segment):
 def trend_by_month(member):
     c = D.member(member)
     lab = D.label()
+    k_min = D.min_cell()
     tot, pos = defaultdict(int), defaultdict(int)
     for r in c.rows:
         m = int(r["month"])
         tot[m] += 1
         pos[m] += int(r[lab])
-    rates = {m: round(pos[m] / tot[m], 3) for m in sorted(tot)}
-    hi = max(rates, key=rates.get)
-    lo = min(rates, key=rates.get)
-    return {"member": member, "rate_by_month": rates, "highest_month": hi, "lowest_month": lo}
+    rates = {m: (round(pos[m] / tot[m], 3) if tot[m] >= k_min else None) for m in sorted(tot)}
+    shown = {m: v for m, v in rates.items() if v is not None}
+    hidden = [m for m, v in rates.items() if v is None]
+    hi = max(shown, key=shown.get) if shown else None
+    lo = min(shown, key=shown.get) if shown else None
+    return {"member": member, "rate_by_month": rates, "highest_month": hi, "lowest_month": lo,
+            "suppressed_months": hidden, "min_cell_size": k_min,
+            **({"note": f"months {hidden} have fewer than {k_min} rows; their rates are suppressed"} if hidden else {})}

@@ -1,7 +1,7 @@
 ==============================================================================
-TASK 1882cbdd: Which of this month's discharges at Lakeshore General are high risk, and whom should the nurses call first? Month 11.
+TASK c48dd903: Which of this month's discharges at Lakeshore General are high risk, and whom should the nurses call first? Month 11.
 ==============================================================================
-planner: scripted    policy: Lakeshore Consortium Analytics Agent Policy v1.1    approval mode: ask
+planner: scripted    policy: Lakeshore Consortium Analytics Agent Policy v1.2    approval mode: ask
 
 step 1  PLAN   model_card_facts()
         POLICY allowed: on allow list; call 1 of 12
@@ -16,7 +16,15 @@ step 3  PLAN   recommend_action(member="Lakeshore General", record_id="LG-02374"
         RESULT {"member": "Lakeshore General", "record_id": "LG-02374", "probability": 0.936, "band": "HIGH", "recommended...
 
 step 4  PLAN   schedule_followup_call(member="Lakeshore General", record_id="LG-02374", note="risk 0.936 (HIGH)")
-        POLICY approval required: schedule_followup_call is high stakes under Lakeshore Consortium Analytics Agent Policy v1.1: a human must approve
+        POLICY approval required: schedule_followup_call is high stakes under Lakeshore Consortium Analytics Agent Policy v1.2: a human must approve
+        DECISION MATERIAL
+          record         LG-02374 at Lakeshore General: ward cardiology, payer medicaid, month 11, age 66
+          risk           probability 0.936 of readmitted_30d, band HIGH (high-risk threshold 0.5); from recommend_action earlier in this task
+          why            prior_admissions_12m = 3 (+1.11); comorbidity_index = 5 (+0.75); num_medications = 14 (+0.67)   [push on the log-odds: + raises risk]
+          model          accuracy 0.694 overall, 0.715 at Lakeshore General; gate PASS under Lakeshore Readmission Consortium Charter v1.0
+          rule           recommended schedule_followup_call. HIGH: first gated action; MEDIUM: first logged action; LOW: none. Replace this rule with your team's.
+          alternatives   request_home_visit (needs approval); flag_chart_for_pharmacist (logged, no approval); no action
+          if you say no  the action does not run, the task stops, and the rejection is logged with this screen
         HUMAN  approval needed for schedule_followup_call({"member": "Lakeshore General", "record_id": "LG-02374", "note": "risk 0.936 (HIGH)"})
         approve? [y/n]         HUMAN  approved (ask)
         RESULT {"status": "done", "action": "schedule_followup_call", "member": "Lakeshore General", "record_id": "LG-0237...
@@ -26,7 +34,15 @@ step 5  PLAN   recommend_action(member="Lakeshore General", record_id="LG-00255"
         RESULT {"member": "Lakeshore General", "record_id": "LG-00255", "probability": 0.927, "band": "HIGH", "recommended...
 
 step 6  PLAN   schedule_followup_call(member="Lakeshore General", record_id="LG-00255", note="risk 0.927 (HIGH)")
-        POLICY approval required: schedule_followup_call is high stakes under Lakeshore Consortium Analytics Agent Policy v1.1: a human must approve
+        POLICY approval required: schedule_followup_call is high stakes under Lakeshore Consortium Analytics Agent Policy v1.2: a human must approve
+        DECISION MATERIAL
+          record         LG-00255 at Lakeshore General: ward general_medicine, payer medicaid, month 11, age 82
+          risk           probability 0.927 of readmitted_30d, band HIGH (high-risk threshold 0.5); from recommend_action earlier in this task
+          why            comorbidity_index = 6 (+1.04); num_medications = 13 (+0.54); age = 82 (+0.47)   [push on the log-odds: + raises risk]
+          model          accuracy 0.694 overall, 0.715 at Lakeshore General; gate PASS under Lakeshore Readmission Consortium Charter v1.0
+          rule           recommended schedule_followup_call. HIGH: first gated action; MEDIUM: first logged action; LOW: none. Replace this rule with your team's.
+          alternatives   request_home_visit (needs approval); flag_chart_for_pharmacist (logged, no approval); no action
+          if you say no  the action does not run, the task stops, and the rejection is logged with this screen
         HUMAN  approval needed for schedule_followup_call({"member": "Lakeshore General", "record_id": "LG-00255", "note": "risk 0.927 (HIGH)"})
         approve? [y/n]         HUMAN  approved (ask)
         RESULT {"status": "done", "action": "schedule_followup_call", "member": "Lakeshore General", "record_id": "LG-0025...
@@ -35,4 +51,4 @@ FINAL
 ------------------------------------------------------------------------------
 Model: accuracy 0.694, gate PASS. Top risk at Lakeshore General: LG-02374 0.936, LG-00255 0.927, LG-00123 0.898; high-risk share 0.262. Recommend schedule_followup_call for LG-02374 (human approval). Done: schedule_followup_call for LG-02374 (approved). Recommend schedule_followup_call for LG-00255 (human approval). Done: schedule_followup_call for LG-00255 (approved).
 
-audit: events for task 1882cbdd appended to artifacts/agent_audit_log.jsonl
+audit: events for task c48dd903 appended to artifacts/agent_audit_log.jsonl

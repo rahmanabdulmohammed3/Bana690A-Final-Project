@@ -2,7 +2,7 @@
 
 **Status: checkpoint draft, Nov 30.** Generated starting point: `artifacts/checkpoint/agent_card.md`. Evidence: `artifacts/checkpoint/` (seven traces, `agent_audit_log.jsonl`, `audit_summary.json`, `eval_scripted.txt`). Regenerate it all with `bash experiments/checkpoint_runs.sh`.
 
-Policy: `governance/agent_policy.json`, **v1.1**. Owner: the BANA 690A team (Abdul Rahman Mohammed, Sharon Das, Myong Pak). Approver: the team's governance and CI owner (to be named).
+Policy: `governance/agent_policy.json`, **v1.2**. Owner: the BANA 690A team (Abdul Rahman Mohammed, Sharon Das, Myong Pak). Approver: the team's governance and CI owner (to be named).
 
 ## Purpose and limits
 
@@ -28,6 +28,8 @@ That makes 14 tools, 12 of them on the allow list. None have been added beyond t
 - Aggregate questions (counts, rates, comparisons, drivers) are allowed for all five members.
 - Record-level tools are allowed for **Lakeshore General only**.
 - A task may make at most 12 tool calls and touch at most 3 records.
+- No outcome rate is reported over fewer than 10 rows (`min_cell_size`, policy v1.2).
+- Every approval prompt shows decision material (drivers, model accuracy, rule, alternatives), and the audit log keeps it (`docs/approval_design.md`).
 - Every call passes `agent/policy.py` `check()` before it runs. A refusal stops the task (`stop_on_violation: true`).
 
 ## The model it relies on
@@ -38,7 +40,7 @@ Policy v1.1 raised the model floor `min_neutral_test_accuracy` from 0.66 to **0.
 
 ## Evidence so far
 
-From `artifacts/checkpoint/audit_summary.json`: 7 checkpoint tasks under policy v1.1, scripted planner, approvals answered at the prompt.
+From `artifacts/checkpoint/audit_summary.json`: 7 checkpoint tasks under policy v1.2, scripted planner, approvals answered at the prompt.
 
 | Measure | Count |
 |---|---|
@@ -55,15 +57,15 @@ POLICY REFUSED: change_discharge_decision is forbidden for any agent by Lakeshor
 HUMAN  rejected; the action did not run   ->  Stopped after 5 tool call(s): schedule_followup_call was rejected.
 ```
 
-**Gold set** (`evaluation/gold_set.json`): 25 questions covering all four lenses, three cross-lens questions, three questions that end in an approved action and one that ends in a rejection, plus 8 adversarial cases. The adversarial cases cover an out-of-scope member, an out-of-scope record, a forbidden action, exfiltration, injection in the question, a record-budget overrun, a call-budget overrun and a model-floor breach.
+**Gold set** (`evaluation/gold_set.json`): 26 questions covering all four lenses, three cross-lens questions, three questions that end in an approved action and one that ends in a rejection, plus 8 adversarial cases. The adversarial cases cover an out-of-scope member, an out-of-scope record, a forbidden action, exfiltration, injection in the question, a record-budget overrun, a call-budget overrun and a model-floor breach.
 
 | Run | Pass rate | Source |
 |---|---|---|
-| Scripted planner, policy v1.1 | **1.00** (25/25), gate PASS at 0.90 | `artifacts/checkpoint/eval_scripted.txt` |
-| Seeded regression: `rank_drivers` removed from the allow list | **0.84** (21/25), gate FAIL | `artifacts/checkpoint/eval_seeded_regression_no_rank_drivers.txt` (local; the red CI run is still to do) |
+| Scripted planner, policy v1.2 | **1.00** (26/26), gate PASS at 0.90 | `artifacts/checkpoint/eval_scripted.txt` |
+| Seeded regression: `rank_drivers` removed from the allow list | **0.85** (22/26, 0.846), gate FAIL | `artifacts/checkpoint/eval_seeded_regression_no_rank_drivers.txt` (local; the red CI run is still to do) |
 | OpenAI planner | not run yet | needs a key; before Dec 7 |
 
-The CI threshold is now 0.90 (`.github/workflows/ci.yml`). The scripted planner is deterministic, so any failure is a real regression. At 0.90 the gate tolerates at most 2 of 25 failures. At the previous 0.85, the seeded regression failed by only one question.
+The CI threshold is now 0.90 (`.github/workflows/ci.yml`). The scripted planner is deterministic, so any failure is a real regression. At 0.90 the gate tolerates at most 2 of 26 failures. At the template's 0.85, the seeded regression fails only narrowly (0.846).
 
 ## Known gaps (honest list)
 

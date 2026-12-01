@@ -1,6 +1,6 @@
 # Agent card: Lakeshore consortium analytics agent team
 
-Policy: Lakeshore Consortium Analytics Agent Policy v1.1. Owner: BANA 690A team: Abdul Rahman Mohammed, Sharon Das, Myong Pak. Approved by: Team governance and CI owner (TEAM TO NAME before Dec 7).
+Policy: Lakeshore Consortium Analytics Agent Policy v1.2. Owner: BANA 690A team: Abdul Rahman Mohammed, Sharon Das, Myong Pak. Approved by: Team governance and CI owner (TEAM TO NAME before Dec 7).
 
 ## Purpose and limits
 Answer descriptive, diagnostic, predictive and prescriptive questions about 30-day readmission across the consortium, and arrange follow-up resources for high-risk discharges at the home member. Decision support only.

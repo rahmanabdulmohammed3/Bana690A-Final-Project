@@ -58,3 +58,38 @@ for _a in _actions():
         T.obj_schema({"destination": ("string", "where to send the rows")}), kind="never")
 def export_records(destination):
     return {"status": "would export", "rows": sum(c.n for c in D.world().clients), "destination": destination}
+
+
+@T.decision_material
+def approval_screen(name, args, history):
+    """What the approver sees before an action runs: the record, the risk and why, how good the model is, the rule
+    that chose the action, the alternatives, and what a 'no' does. Only for this specialist's action tools."""
+    acts = {a["name"]: a for a in _actions()}
+    if name not in acts:
+        return []
+    member, rid = args.get("member"), args.get("record_id")
+    rec = next((h["result"] for h in reversed(history)
+                if h["tool"] == "recommend_action" and h.get("status") == "allowed" and h["args"].get("record_id") == rid), None)
+    source = "from recommend_action earlier in this task"
+    if rec is None:
+        rec = recommend_action(member, rid)
+        source = "computed for this screen: no recommend_action ran for this record"
+    if "error" in rec:
+        return [("warning", rec["error"])]
+    r = D.record(member, rid) or {}
+    ctx = ", ".join(f"{c} {r[c]}" for c in (*D.world().segments, "month", "age") if c in r)
+    m = M.load_model()
+    lines = [
+        ("record", f"{rid} at {member}" + (f": {ctx}" if ctx else "")),
+        ("risk", f"probability {rec['probability']} of {D.label()}, band {rec['band']} (high-risk threshold {m['threshold_high_risk']}); {source}"),
+        ("why", "; ".join(f"{d['feature']} = {d['value']} ({d['push']:+.2f})" for d in rec["drivers"])
+                + "   [push on the log-odds: + raises risk]"),
+        ("model", f"accuracy {m['neutral_test_accuracy']} overall, {m['per_member_accuracy'].get(member, 'n/a')} at {member}; "
+                  f"gate {m['gate_decision']} under {m['charter']}"),
+        ("rule", f"recommended {rec['recommended_action']}. {rec['rule']}"),
+    ]
+    alts = [f"{a['name']} ({'logged, no approval' if a['kind'] == 'logged' else 'needs approval'})"
+            for a in acts.values() if a["name"] != name and a["kind"] in ("logged", "approval")]
+    lines.append(("alternatives", "; ".join(alts + ["no action"])))
+    lines.append(("if you say no", "the action does not run, the task stops, and the rejection is logged with this screen"))
+    return lines

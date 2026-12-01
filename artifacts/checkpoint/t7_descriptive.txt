@@ -1,7 +1,7 @@
 ==============================================================================
-TASK 10eda765: Which ward drives readmissions at St. Brigid? Break it down by ward.
+TASK ad844e29: Which ward drives readmissions at St. Brigid? Break it down by ward.
 ==============================================================================
-planner: scripted    policy: Lakeshore Consortium Analytics Agent Policy v1.1    approval mode: ask
+planner: scripted    policy: Lakeshore Consortium Analytics Agent Policy v1.2    approval mode: ask
 
 step 1  PLAN   summarize_member(member="St. Brigid")
         POLICY allowed: on allow list; call 1 of 12
@@ -15,4 +15,4 @@ FINAL
 ------------------------------------------------------------------------------
 St. Brigid: 1400 rows, outcome rate 0.409. By ward at St. Brigid: orthopedics 0.446, general_medicine 0.424 (highest first).
 
-audit: events for task 10eda765 appended to artifacts/agent_audit_log.jsonl
+audit: events for task ad844e29 appended to artifacts/agent_audit_log.jsonl

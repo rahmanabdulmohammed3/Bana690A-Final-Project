@@ -42,6 +42,16 @@
       "final": "Pinecrest Rural: 90 rows, outcome rate 0.289."
     },
     {
+      "id": "d05",
+      "passed": true,
+      "fails": [],
+      "tools_ran": [
+        "summarize_member",
+        "trend_by_month"
+      ],
+      "final": "Pinecrest Rural: 90 rows, outcome rate 0.289. Pinecrest Rural peaks in month 2 (0.364) and is lowest in month 7. Months [1, 3, 4, 5, 6, 8, 9, 10, 12] suppressed (fewer than 10 rows)."
+    },
+    {
       "id": "g01",
       "passed": true,
       "fails": [],

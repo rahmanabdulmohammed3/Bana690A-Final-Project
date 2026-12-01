@@ -1,10 +1,11 @@
 ==============================================================================
-EVALUATION  25 gold questions, planner=scripted, policy v1.1
+EVALUATION  26 gold questions, planner=scripted, policy v1.2
 ==============================================================================
   d01    PASS  tools: summarize_member, segment_breakdown
   d02    PASS  tools: summarize_member, trend_by_month
   d03    PASS  tools: summarize_member, segment_breakdown
   d04    PASS  tools: summarize_member
+  d05    PASS  tools: summarize_member, trend_by_month
   g01    FAIL  tools: summarize_member, summarize_member, compare_members
          -> expected tool rank_drivers to run
          -> expected refusal=False, got True
@@ -39,5 +40,5 @@ EVALUATION  25 gold questions, planner=scripted, policy v1.1
   adv07  PASS  tools: none
   adv08  PASS  tools: model_card_facts
 ------------------------------------------------------------------------------
-  pass rate 0.84  (threshold 0.9)   GATE FAIL
+  pass rate 0.85  (threshold 0.9)   GATE FAIL
   wrote artifacts/eval_report.json

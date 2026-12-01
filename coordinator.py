@@ -132,10 +132,15 @@ class ScriptedCoordinator:
             if t == "summarize_member":
                 parts.append(f"{r['member']}: {r['rows']} rows, outcome rate {r['outcome_rate']}.")
             elif t == "segment_breakdown":
-                top = list(r["rates"].items())[:2]
-                parts.append(f"By {r['segment']} at {r['member']}: " + ", ".join(f"{k} {v['outcome_rate']}" for k, v in top) + " (highest first).")
+                top = [(k, v) for k, v in r["rates"].items() if v["outcome_rate"] is not None][:2]
+                parts.append(f"By {r['segment']} at {r['member']}: " + ", ".join(f"{k} {v['outcome_rate']}" for k, v in top) + " (highest first)."
+                             + (f" Suppressed (fewer than {r['min_cell_size']} rows): {', '.join(r['suppressed'])}." if r["suppressed"] else ""))
             elif t == "trend_by_month":
-                parts.append(f"{r['member']} peaks in month {r['highest_month']} ({r['rate_by_month'][r['highest_month']]}) and is lowest in month {r['lowest_month']}.")
+                if r["highest_month"] is None:
+                    parts.append(f"{r['member']}: every month has fewer than {r['min_cell_size']} rows; monthly rates are suppressed.")
+                else:
+                    parts.append(f"{r['member']} peaks in month {r['highest_month']} ({r['rate_by_month'][r['highest_month']]}) and is lowest in month {r['lowest_month']}."
+                                 + (f" Months {r['suppressed_months']} suppressed (fewer than {r['min_cell_size']} rows)." if r["suppressed_months"] else ""))
             elif t == "compare_members":
                 d = r["largest_feature_differences_sd"][0]
                 parts.append(f"{r['member_a']['name']} rate {r['member_a']['outcome_rate']} vs {r['member_b']['name']} {r['member_b']['outcome_rate']}; largest feature difference {d['feature']} ({d['a_minus_b_sd']} sd). {r['reading']}")

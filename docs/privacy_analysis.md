@@ -1,6 +1,6 @@
 # Privacy analysis
 
-**Status: draft, Dec 1.** Numbers come from `artifacts/experiments/results.md` (regenerate with `python experiments/run_experiments.py`): E2 is privacy cost, E3 attacks, E7 privacy attacks. The cell counts come from the descriptive tools run on Pinecrest Rural.
+**Status: draft, Dec 1, updated for policy v1.2.** Numbers come from `artifacts/experiments/results.md` (regenerate with `python experiments/run_experiments.py`): E2 is privacy cost, E3 attacks, E7 privacy attacks. The cell counts come from the descriptive tools run on Pinecrest Rural.
 
 ## What the federation protects
 
@@ -20,7 +20,7 @@ Honest limit of the simulation: everything runs in one process. The centralized 
 | **Update leakage.** Without secure aggregation, the coordinator sees each member's update and its norm. One patient's update gives that patient back exactly. | E7: plain update, error 0.0 sd. Real updates average 5 epochs over at least 90 rows, so they are not a single record, but the smallest member is the closest case. | Pinecrest Rural (90 rows) |
 | **Membership inference.** The trained model behaves slightly differently on its own training rows. | E7, loss-threshold attack, 0.5 = nothing learned. Large members: 0.500 to 0.522. **Pinecrest: 0.600**, where chance alone at 90 rows per side gives 0.539 on average and reaches 0.600 in only 1.6% of 500 draws. Pinecrest's local-only model leaks more (0.628), so federation reduces the leak but does not remove it. | Pinecrest Rural |
 | **Poisoning.** A member can send a crafted update. | E3: a boost attack by St. Brigid drops the model from 0.697 to 0.445 under charter v1.0. Secure aggregation hides the update, so nothing can reject it. | Every member |
-| **Small cells in the agent's aggregates.** An "aggregate" over 3 patients is close to a record. | `trend_by_month("Pinecrest Rural")`: month 8 is 3 discharges at rate 0.0, so all 3 were not readmitted. Months 4 and 10 have 4 each, with rate 0.75 in month 10, so 3 of the 4 were readmitted. No minimum cell size is enforced. | Pinecrest Rural |
+| **Small cells in the agent's aggregates.** An "aggregate" over 3 patients is close to a record. | `trend_by_month("Pinecrest Rural")`: month 8 is 3 discharges at rate 0.0, so all 3 were not readmitted. Months 4 and 10 have 4 each, with rate 0.75 in month 10, so 3 of the 4 were readmitted. Before policy v1.2 no minimum cell size was enforced; it now is (below). | Pinecrest Rural |
 | **What the coordinator always sees.** The neutral evaluation rows, and each member's accuracy every round. | `artifacts/checkpoint/federated_model_card.md` lists per-member accuracy for all 15 rounds. | Every member |
 | **Backdoors.** A trigger pattern that flips predictions while clean accuracy barely moves. | **Not tested yet** (`--attack backdoor` exists). The gate checks accuracy, so it would not catch one. | Every member |
 
@@ -49,9 +49,9 @@ Charter v1.1 proposes turning secure aggregation off and rejecting update norms 
 
 Our recommendation for the team: **keep secure aggregation on (v1.0) for now**, and rely on the gate to block crude poisoning. Run the backdoor test before Dec 7. If the gate misses it, that is the evidence to switch to v1.1. In that case Pinecrest's seat must accept the update-visibility risk explicitly, because it bears the most.
 
-## Changes we will make (agent layer)
+## Changes made (agent layer, policy v1.2)
 
-1. **Minimum cell size of 10** in `segment_breakdown` and `trend_by_month`: suppress the rate and report "fewer than 10" for any smaller cell. This closes the Pinecrest month-8 disclosure. *(Code change, to do.)*
+1. **Minimum cell size of 10** in `segment_breakdown` and `trend_by_month`: suppress the rate and report "fewer than 10" for any smaller cell. This closes the Pinecrest month-8 disclosure. *(Done: `min_cell_size: 10` in `governance/agent_policy.json`, enforced in `specialists/descriptive.py`. The pre-check refuses a value below 5. `tests/test_controls.py` checks that no tool reports a rate over a small cell. Gold `d05` checks the Pinecrest monthly answer. At Pinecrest, 9 of 12 months are now suppressed; no other member is affected.)*
 2. Keep Pinecrest **aggregate only** in the agent policy. Its record-level scope must not be extended, given the 0.600 membership-inference result.
 
 ## Residual risk and who accepts it

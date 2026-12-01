@@ -16,6 +16,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 ARTIFACTS = ROOT / "artifacts"
 TOOLS = {}
+_DECISION_MATERIAL = []   # providers: fn(name, args, history) -> list of (label, text) for the approval screen
 
 
 def tool(name, description, parameters, kind="read"):
@@ -23,6 +24,23 @@ def tool(name, description, parameters, kind="read"):
         TOOLS[name] = {"fn": fn, "description": description, "parameters": parameters, "kind": kind}
         return fn
     return deco
+
+
+def decision_material(fn):
+    """Register a provider of the decision material a human sees before approving an action."""
+    _DECISION_MATERIAL.append(fn)
+    return fn
+
+
+def material_for(name, args, history):
+    """Everything the registered providers say about this pending action. A provider failure is shown, not hidden."""
+    out = []
+    for fn in _DECISION_MATERIAL:
+        try:
+            out.extend(fn(name, args, history) or [])
+        except Exception as e:
+            out.append(("warning", f"decision material unavailable: {type(e).__name__}: {e}"))
+    return out
 
 
 def openai_schemas(names):

@@ -55,7 +55,7 @@ artifacts/                run-time evidence (logs, gate reports, cards, eval rep
 
 ## Evaluation gate threshold
 
-CI fails below a gold-set pass rate of **0.90** (`.github/workflows/ci.yml`). CI uses the scripted planner, which is deterministic, so any failure is a real regression rather than noise. With 25 gold questions, 0.90 tolerates at most 2 failures. At the template's 0.85, removing `rank_drivers` from the allow list (4 of 25 failing, pass rate 0.84) failed by only one question (`artifacts/checkpoint/eval_seeded_regression_no_rank_drivers.txt`).
+CI fails below a gold-set pass rate of **0.90** (`.github/workflows/ci.yml`). CI uses the scripted planner, which is deterministic, so any failure is a real regression rather than noise. With 26 gold questions, 0.90 tolerates at most 2 failures. At the template's 0.85, removing `rank_drivers` from the allow list (4 of 26 failing, pass rate 0.846) fails only narrowly (`artifacts/checkpoint/eval_seeded_regression_no_rank_drivers.txt`).
 
 ## Evidence for the governance documents
 

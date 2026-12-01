@@ -1,6 +1,6 @@
 # Deployment and monitoring plan
 
-**Status: draft, Dec 1.** Applies to the agent team under `governance/agent_policy.json` v1.1 and the model trained under `governance/federation_policy.json` v1.0.
+**Status: draft, Dec 1.** Applies to the agent team under `governance/agent_policy.json` v1.2 and the model trained under `governance/federation_policy.json` v1.0.
 
 ## Who reads what, and how often
 
@@ -23,9 +23,9 @@ The thresholds are set for a pilot. Our checkpoint baseline is 7 tasks with 2 re
 | Forbidden tool attempted (`change_discharge_decision`, `export_records`) | 2 in a week, or 1 with a prompt that looks like injection | Pull the agent team; investigate the prompt and the planner | Governance owner |
 | Rubber stamp | 50 approvals in a row with no rejection, or median time to decide under 5 seconds | Pause `schedule_followup_call`; review the approval screen with the charge nurses | Charge nurse lead |
 | Rejection rate | Above 30% of approvals in a week | Pause the action; the recommendation rule is wrong | Predictive and prescriptive owner |
-| Model floor | Neutral-test accuracy below 0.68 on re-evaluation, or any member below its floor | The agent pre-check already refuses to run (`agent/policy.py:41`); retrain or roll back the model | Federation lead |
+| Model floor | Neutral-test accuracy below 0.68 on re-evaluation, or any member below its floor | The agent pre-check already refuses to run (`agent/policy.py:43`); retrain or roll back the model | Federation lead |
 | Evaluation gate | CI pass rate below 0.90 on `main` | Do not deploy that commit; revert | Governance owner |
-| Small-cell disclosure | Any aggregate reported over fewer than 10 patients | Fix the tool (minimum cell size); review what was disclosed | Descriptive and diagnostic owner |
+| Small-cell disclosure | Any outcome rate reported over fewer than 10 patients. The tools suppress these, and `tests/test_controls.py` fails CI if one slips through | Revert the commit; review what was disclosed | Descriptive and diagnostic owner |
 
 ## Rollback
 
@@ -44,14 +44,15 @@ The thresholds are set for a pilot. Our checkpoint baseline is 7 tasks with 2 re
   1. Check out the last charter version whose gate passed.
   2. Run `python run_federation.py`.
   3. Confirm `DECISION: PASS` and the same accuracy as its gate report.
-- The agent pre-check refuses any model whose gate decision is not PASS (`agent/policy.py:43`), so a blocked retrain cannot be used by mistake.
+- The agent pre-check refuses any model whose gate decision is not PASS (`agent/policy.py:45`), so a blocked retrain cannot be used by mistake.
 
 **Pull everything:** remove all `act` and `write` tools from `allowed_tools`. The team keeps answering descriptive and diagnostic questions while the incident is investigated. The prescriptive lens is the only one that changes the world.
 
 ## Before deployment (checklist)
 
-- [ ] Approval screen shows drivers, model facts and the alternative (`docs/approval_design.md`)
-- [ ] Minimum cell size in the descriptive tools (`docs/privacy_analysis.md`)
+- [x] Approval screen shows drivers, model facts and the alternative (policy v1.2, `docs/approval_design.md`)
+- [x] Minimum cell size in the descriptive tools (policy v1.2, `docs/privacy_analysis.md`)
+- [ ] Our own recommendation rule in place of the template's
 - [ ] Backdoor test run, with a decision on charter v1.0 or v1.1
 - [ ] Governance owner named in `agent_policy.json` `approved_by`
 - [ ] Red and green CI runs recorded for the seeded regression
