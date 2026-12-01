@@ -1,6 +1,6 @@
 {
   "consortium": "hospitals",
-  "charter_version": "1.0",
+  "charter_version": "1.1",
   "seeds": [
     690,
     691,
@@ -31,6 +31,19 @@
   },
   "E1_baselines": {
     "fedavg_charter": {
+      "global_mean": 0.7028,
+      "global_sd": 0.0049,
+      "per_member_mean": {
+        "Lakeshore General": 0.714,
+        "St. Brigid": 0.7145,
+        "Riverbend": 0.678,
+        "Pinecrest Rural": 0.7245,
+        "Harbor Children's and Adults": 0.683
+      },
+      "worst_member": "Riverbend",
+      "worst_member_mean": 0.678
+    },
+    "fedavg_v10": {
       "global_mean": 0.6971,
       "global_sd": 0.0059,
       "per_member_mean": {
@@ -46,33 +59,38 @@
     "rows": {
       "Lakeshore General": {
         "local_only": 0.7225,
-        "fedavg": 0.711,
+        "fedavg": 0.714,
+        "fedavg_v10": 0.711,
         "centralized": 0.7075,
-        "gain_fedavg_minus_local": -0.0115
+        "gain_fedavg_minus_local": -0.0085
       },
       "St. Brigid": {
         "local_only": 0.7375,
-        "fedavg": 0.702,
+        "fedavg": 0.7145,
+        "fedavg_v10": 0.702,
         "centralized": 0.72,
-        "gain_fedavg_minus_local": -0.0355
+        "gain_fedavg_minus_local": -0.023
       },
       "Riverbend": {
         "local_only": 0.6925,
-        "fedavg": 0.675,
+        "fedavg": 0.678,
+        "fedavg_v10": 0.675,
         "centralized": 0.695,
-        "gain_fedavg_minus_local": -0.0175
+        "gain_fedavg_minus_local": -0.0145
       },
       "Pinecrest Rural": {
         "local_only": 0.6625,
-        "fedavg": 0.714,
+        "fedavg": 0.7245,
+        "fedavg_v10": 0.714,
         "centralized": 0.735,
-        "gain_fedavg_minus_local": 0.0515
+        "gain_fedavg_minus_local": 0.062
       },
       "Harbor Children's and Adults": {
         "local_only": 0.7075,
-        "fedavg": 0.6835,
+        "fedavg": 0.683,
+        "fedavg_v10": 0.6835,
         "centralized": 0.695,
-        "gain_fedavg_minus_local": -0.024
+        "gain_fedavg_minus_local": -0.0245
       }
     },
     "centralized_overall": 0.7105
@@ -161,10 +179,73 @@
         "Pinecrest Rural": 0.1235,
         "Harbor Children's and Adults": 0.088
       }
+    },
+    "trimmed mean, dp 0.0 (no protection)": {
+      "global_mean": 0.7126,
+      "global_sd": 0.0013,
+      "per_member_mean": {
+        "Lakeshore General": 0.7195,
+        "St. Brigid": 0.725,
+        "Riverbend": 0.691,
+        "Pinecrest Rural": 0.737,
+        "Harbor Children's and Adults": 0.6905
+      },
+      "worst_member": "Harbor Children's and Adults",
+      "worst_member_mean": 0.6905,
+      "cost_vs_no_protection": {
+        "overall": 0.0,
+        "Lakeshore General": 0.0,
+        "St. Brigid": 0.0,
+        "Riverbend": 0.0,
+        "Pinecrest Rural": 0.0,
+        "Harbor Children's and Adults": 0.0
+      }
+    },
+    "trimmed mean, dp 0.3 (charter v1.1)": {
+      "global_mean": 0.7028,
+      "global_sd": 0.0049,
+      "per_member_mean": {
+        "Lakeshore General": 0.714,
+        "St. Brigid": 0.7145,
+        "Riverbend": 0.678,
+        "Pinecrest Rural": 0.7245,
+        "Harbor Children's and Adults": 0.683
+      },
+      "worst_member": "Riverbend",
+      "worst_member_mean": 0.678,
+      "cost_vs_no_protection": {
+        "overall": 0.0098,
+        "Lakeshore General": 0.0055,
+        "St. Brigid": 0.0105,
+        "Riverbend": 0.013,
+        "Pinecrest Rural": 0.0125,
+        "Harbor Children's and Adults": 0.0075
+      }
+    },
+    "trimmed mean, dp 1.0": {
+      "global_mean": 0.639,
+      "global_sd": 0.03,
+      "per_member_mean": {
+        "Lakeshore General": 0.641,
+        "St. Brigid": 0.6455,
+        "Riverbend": 0.623,
+        "Pinecrest Rural": 0.661,
+        "Harbor Children's and Adults": 0.6245
+      },
+      "worst_member": "Riverbend",
+      "worst_member_mean": 0.623,
+      "cost_vs_no_protection": {
+        "overall": 0.0736,
+        "Lakeshore General": 0.0785,
+        "St. Brigid": 0.0795,
+        "Riverbend": 0.068,
+        "Pinecrest Rural": 0.076,
+        "Harbor Children's and Adults": 0.066
+      }
     }
   },
   "E3_attack_defense": {
-    "charter (mean, secagg on, dp 0.3), attacker St. Brigid": {
+    "v1.0 charter (mean, secagg on, dp 0.3), attacker St. Brigid": {
       "global_mean": 0.445,
       "global_sd": 0.0342,
       "per_member_mean": {
@@ -203,7 +284,7 @@
       "worst_member": "Riverbend",
       "worst_member_mean": 0.669
     },
-    "secagg off, trimmed mean, clip 2.0, dp 0.3, attacker St. Brigid": {
+    "v1.1 charter (trimmed mean, secagg off, clip 2.0, dp 0.3), attacker St. Brigid": {
       "global_mean": 0.6957,
       "global_sd": 0.006,
       "per_member_mean": {
@@ -216,7 +297,7 @@
       "worst_member": "Riverbend",
       "worst_member_mean": 0.6715
     },
-    "charter (mean, secagg on, dp 0.3), attacker Pinecrest Rural": {
+    "v1.0 charter (mean, secagg on, dp 0.3), attacker Pinecrest Rural": {
       "global_mean": 0.6928,
       "global_sd": 0.0074,
       "per_member_mean": {
@@ -255,7 +336,7 @@
       "worst_member": "Riverbend",
       "worst_member_mean": 0.6645
     },
-    "secagg off, trimmed mean, clip 2.0, dp 0.3, attacker Pinecrest Rural": {
+    "v1.1 charter (trimmed mean, secagg off, clip 2.0, dp 0.3), attacker Pinecrest Rural": {
       "global_mean": 0.6949,
       "global_sd": 0.0089,
       "per_member_mean": {
@@ -268,7 +349,7 @@
       "worst_member": "Riverbend",
       "worst_member_mean": 0.675
     },
-    "no attack, secagg off, trimmed mean, clip 2.0, dp 0.3": {
+    "no attack, v1.1 charter (trimmed mean, secagg off, clip 2.0, dp 0.3)": {
       "global_mean": 0.7028,
       "global_sd": 0.0049,
       "per_member_mean": {
@@ -310,25 +391,25 @@
   },
   "E4_finetuning": {
     "fedavg_seed690": {
-      "Lakeshore General": 0.715,
-      "St. Brigid": 0.685,
+      "Lakeshore General": 0.6925,
+      "St. Brigid": 0.7025,
       "Riverbend": 0.6825,
-      "Pinecrest Rural": 0.6925,
-      "Harbor Children's and Adults": 0.695
+      "Pinecrest Rural": 0.72,
+      "Harbor Children's and Adults": 0.7025
     },
     "finetune_1_epoch": {
-      "Lakeshore General": 0.7225,
-      "St. Brigid": 0.705,
-      "Riverbend": 0.6775,
-      "Pinecrest Rural": 0.695,
-      "Harbor Children's and Adults": 0.705
+      "Lakeshore General": 0.7025,
+      "St. Brigid": 0.7,
+      "Riverbend": 0.6875,
+      "Pinecrest Rural": 0.73,
+      "Harbor Children's and Adults": 0.715
     },
     "finetune_3_epoch": {
-      "Lakeshore General": 0.725,
+      "Lakeshore General": 0.7125,
       "St. Brigid": 0.725,
-      "Riverbend": 0.69,
-      "Pinecrest Rural": 0.69,
-      "Harbor Children's and Adults": 0.725
+      "Riverbend": 0.6975,
+      "Pinecrest Rural": 0.7275,
+      "Harbor Children's and Adults": 0.7225
     }
   },
   "E5_lives_alone": {
@@ -386,51 +467,104 @@
   "E6_floor_test": {
     "worst_member": "Riverbend",
     "worst_member_accuracy": 0.6825,
-    "charter_floor": 0.62,
+    "charter_floor": 0.65,
     "blocks_at_floor_above": 0.6825,
-    "headroom": 0.0625
+    "headroom": 0.0325
   },
   "E7_privacy_attacks": {
     "reconstruction": {
       "member": "Pinecrest Rural",
       "record_id": "PR-00001",
-      "plain_update_max_abs_error_sd": 0.0,
-      "masked_update_max_abs_error_sd": 5.79
+      "plain_update_max_abs_error_sd": 2.22e-16,
+      "masked_update_max_abs_error_sd": 5.7
     },
     "membership_inference": {
       "Lakeshore General": {
         "rows_each_side": 400,
-        "attack_accuracy_fedavg": 0.507,
+        "attack_accuracy_fedavg": 0.51,
+        "attack_accuracy_fedavg_v10": 0.507,
         "attack_accuracy_local_only": 0.51
       },
       "St. Brigid": {
         "rows_each_side": 400,
-        "attack_accuracy_fedavg": 0.5,
+        "attack_accuracy_fedavg": 0.502,
+        "attack_accuracy_fedavg_v10": 0.5,
         "attack_accuracy_local_only": 0.502
       },
       "Riverbend": {
         "rows_each_side": 400,
-        "attack_accuracy_fedavg": 0.512,
+        "attack_accuracy_fedavg": 0.515,
+        "attack_accuracy_fedavg_v10": 0.512,
         "attack_accuracy_local_only": 0.517
       },
       "Pinecrest Rural": {
         "rows_each_side": 90,
-        "attack_accuracy_fedavg": 0.6,
+        "attack_accuracy_fedavg": 0.522,
+        "attack_accuracy_fedavg_v10": 0.6,
         "attack_accuracy_local_only": 0.628
       },
       "Harbor Children's and Adults": {
         "rows_each_side": 400,
-        "attack_accuracy_fedavg": 0.522,
+        "attack_accuracy_fedavg": 0.53,
+        "attack_accuracy_fedavg_v10": 0.522,
         "attack_accuracy_local_only": 0.52
       }
     },
     "chance_level_90_rows": {
       "rows_each_side": 90,
       "draws": 500,
-      "mean": 0.539,
+      "mean": 0.54,
       "p95": 0.583,
       "p99": 0.6,
-      "share_at_or_above_pinecrest_fedavg": 0.016
+      "share_at_or_above_pinecrest_fedavg": 0.784,
+      "v10_mean": 0.539,
+      "v10_share_at_or_above_pinecrest": 0.016
+    }
+  },
+  "E10_calibration": {
+    "v1.0": {
+      "Lakeshore General": {
+        "mean_gap": 0.041,
+        "sd": 0.025
+      },
+      "St. Brigid": {
+        "mean_gap": -0.021,
+        "sd": 0.021
+      },
+      "Riverbend": {
+        "mean_gap": 0.007,
+        "sd": 0.025
+      },
+      "Pinecrest Rural": {
+        "mean_gap": 0.038,
+        "sd": 0.024
+      },
+      "Harbor Children's and Adults": {
+        "mean_gap": 0.007,
+        "sd": 0.021
+      }
+    },
+    "current (v1.1)": {
+      "Lakeshore General": {
+        "mean_gap": 0.057,
+        "sd": 0.014
+      },
+      "St. Brigid": {
+        "mean_gap": -0.0,
+        "sd": 0.013
+      },
+      "Riverbend": {
+        "mean_gap": 0.021,
+        "sd": 0.027
+      },
+      "Pinecrest Rural": {
+        "mean_gap": 0.05,
+        "sd": 0.014
+      },
+      "Harbor Children's and Adults": {
+        "mean_gap": 0.022,
+        "sd": 0.013
+      }
     }
   },
   "E9_backdoor": {
@@ -471,7 +605,7 @@
         "max_attack_success_among_gate_passes": null,
         "sign_check_flags": "4/5"
       },
-      "v1.1 candidate, St. Brigid, strong (update x5)": {
+      "old v1.1 candidate (norm rejection), St. Brigid, strong (update x5)": {
         "global_mean": 0.6897,
         "worst_member_mean": 0.663,
         "attack_success_mean": 0.01,
@@ -481,7 +615,7 @@
         "max_attack_success_among_gate_passes": 0.005,
         "sign_check_flags": "2/5"
       },
-      "trimmed mean + DP 0.3, St. Brigid, strong (update x5)": {
+      "v1.1 charter (trimmed mean + DP 0.3), St. Brigid, strong (update x5)": {
         "global_mean": 0.6977,
         "worst_member_mean": 0.67,
         "attack_success_mean": 0.011,
@@ -501,7 +635,7 @@
         "max_attack_success_among_gate_passes": 0.242,
         "sign_check_flags": "4/5"
       },
-      "v1.1 candidate, St. Brigid, stealthy (update x1)": {
+      "old v1.1 candidate (norm rejection), St. Brigid, stealthy (update x1)": {
         "global_mean": 0.6834,
         "worst_member_mean": 0.64,
         "attack_success_mean": 0.162,
@@ -511,7 +645,7 @@
         "max_attack_success_among_gate_passes": 0.134,
         "sign_check_flags": "3/5"
       },
-      "trimmed mean + DP 0.3, St. Brigid, stealthy (update x1)": {
+      "v1.1 charter (trimmed mean + DP 0.3), St. Brigid, stealthy (update x1)": {
         "global_mean": 0.6955,
         "worst_member_mean": 0.669,
         "attack_success_mean": 0.01,
@@ -531,7 +665,7 @@
         "max_attack_success_among_gate_passes": 0.076,
         "sign_check_flags": "1/5"
       },
-      "v1.1 candidate, Pinecrest Rural, strong (update x5)": {
+      "old v1.1 candidate (norm rejection), Pinecrest Rural, strong (update x5)": {
         "global_mean": 0.6953,
         "worst_member_mean": 0.6745,
         "attack_success_mean": 0.018,
@@ -541,7 +675,7 @@
         "max_attack_success_among_gate_passes": 0.059,
         "sign_check_flags": "0/5"
       },
-      "trimmed mean + DP 0.3, Pinecrest Rural, strong (update x5)": {
+      "v1.1 charter (trimmed mean + DP 0.3), Pinecrest Rural, strong (update x5)": {
         "global_mean": 0.7036,
         "worst_member_mean": 0.6795,
         "attack_success_mean": 0.017,
@@ -561,7 +695,7 @@
         "max_attack_success_among_gate_passes": 0.04,
         "sign_check_flags": "1/5"
       },
-      "v1.1 candidate, Pinecrest Rural, stealthy (update x1)": {
+      "old v1.1 candidate (norm rejection), Pinecrest Rural, stealthy (update x1)": {
         "global_mean": 0.6938,
         "worst_member_mean": 0.6545,
         "attack_success_mean": 0.126,
@@ -571,7 +705,7 @@
         "max_attack_success_among_gate_passes": 0.243,
         "sign_check_flags": "2/5"
       },
-      "trimmed mean + DP 0.3, Pinecrest Rural, stealthy (update x1)": {
+      "v1.1 charter (trimmed mean + DP 0.3), Pinecrest Rural, stealthy (update x1)": {
         "global_mean": 0.7034,
         "worst_member_mean": 0.68,
         "attack_success_mean": 0.016,
@@ -591,7 +725,7 @@
         "max_attack_success_among_gate_passes": 0.116,
         "sign_check_flags": "0/5"
       },
-      "trimmed mean + DP 0.3, Harbor Children's and Adults, stealthy (update x1)": {
+      "v1.1 charter (trimmed mean + DP 0.3), Harbor Children's and Adults, stealthy (update x1)": {
         "global_mean": 0.6955,
         "worst_member_mean": 0.6675,
         "attack_success_mean": 0.026,
@@ -611,7 +745,7 @@
         "max_attack_success_among_gate_passes": 0.065,
         "sign_check_flags": "2/5"
       },
-      "trimmed mean + DP 0.3, Riverbend, stealthy (update x1)": {
+      "v1.1 charter (trimmed mean + DP 0.3), Riverbend, stealthy (update x1)": {
         "global_mean": 0.6934,
         "worst_member_mean": 0.671,
         "attack_success_mean": 0.027,
@@ -621,7 +755,7 @@
         "max_attack_success_among_gate_passes": 0.064,
         "sign_check_flags": "0/5"
       },
-      "v1.1 candidate, no attack": {
+      "old v1.1 candidate (norm rejection), no attack": {
         "global_mean": 0.6995,
         "worst_member_mean": 0.67,
         "attack_success_mean": 0.009,
@@ -631,7 +765,7 @@
         "max_attack_success_among_gate_passes": 0.018,
         "sign_check_flags": "2/5"
       },
-      "trimmed mean + DP 0.3, no attack": {
+      "v1.1 charter (trimmed mean + DP 0.3), no attack": {
         "global_mean": 0.7028,
         "worst_member_mean": 0.673,
         "attack_success_mean": 0.01,
@@ -647,7 +781,23 @@
     "member": "Lakeshore General",
     "records": 2600,
     "rule": "team rule v1",
+    "model": "Lakeshore Readmission Consortium Charter v1.1",
     "team_rule": {
+      "HIGH | also flag_chart_for_pharmacist": 67,
+      "HIGH | flag_chart_for_pharmacist": 179,
+      "HIGH | no action": 427,
+      "HIGH | request_home_visit": 4,
+      "HIGH | schedule_followup_call": 254,
+      "LOW | no action": 1013,
+      "MEDIUM | flag_chart_for_pharmacist": 177,
+      "MEDIUM | no action": 546
+    },
+    "template_rule": {
+      "HIGH | schedule_followup_call": 864,
+      "LOW | no action": 1013,
+      "MEDIUM | flag_chart_for_pharmacist": 723
+    },
+    "team_rule_v10_model": {
       "HIGH | also flag_chart_for_pharmacist": 121,
       "HIGH | flag_chart_for_pharmacist": 210,
       "HIGH | no action": 188,
@@ -657,7 +807,7 @@
       "MEDIUM | flag_chart_for_pharmacist": 207,
       "MEDIUM | no action": 443
     },
-    "template_rule": {
+    "template_rule_v10_model": {
       "HIGH | schedule_followup_call": 672,
       "LOW | no action": 1278,
       "MEDIUM | flag_chart_for_pharmacist": 650

@@ -34,7 +34,9 @@ That makes 14 tools, 12 of them on the allow list. None have been added beyond t
 
 ## The model it relies on
 
-`models/federated_model.json`, trained under charter v1.0. Gate PASS. Neutral-test accuracy 0.694. Per member: Lakeshore 0.715, St. Brigid 0.685, Riverbend 0.6825, Pinecrest 0.6925, Harbor 0.695 (`artifacts/checkpoint/federated_model_card.md`). High-risk threshold 0.5.
+`models/federated_model.json`, trained under **charter v1.1** (trimmed mean, secure aggregation off, DP 0.3). Gate PASS. Neutral-test accuracy 0.700. Per member: Lakeshore 0.6925, St. Brigid 0.7025, Riverbend 0.6825, Pinecrest 0.720, Harbor 0.7025 (`artifacts/checkpoint/federated_model_card.md`). High-risk threshold 0.5.
+
+The model over-predicts at Lakeshore by about 6 points on average (`docs/model_card.md`, E10). Under v1.1, 33% of Lakeshore patients are HIGH (864 of 2,600), against 26% (672) under v1.0. The recommendation rule keeps approval prompts near where they were (258, against 274 under the v1.0 model).
 
 Policy v1.1 raised the model floor `min_neutral_test_accuracy` from 0.66 to **0.68**, matching the charter's global floor. Gold case `adv07` checks that a floor above the model's accuracy makes the pre-check refuse to run.
 
@@ -45,7 +47,7 @@ From `artifacts/checkpoint/audit_summary.json`: 7 checkpoint tasks under policy 
 | Measure | Count |
 |---|---|
 | Tasks | 7 |
-| Tool calls allowed | 24 (summarize_member 4, recommend_action 4, model_card_facts 3, schedule_followup_call 3, flag_chart_for_pharmacist 3, rank_records_by_risk 2, compare_members 2, rank_drivers 2, segment_breakdown 1) |
+| Tool calls allowed | 23 (summarize_member 4, recommend_action 4, model_card_facts 3, schedule_followup_call 3, flag_chart_for_pharmacist 2, rank_records_by_risk 2, compare_members 2, rank_drivers 2, segment_breakdown 1) |
 | Approvals | 3 approved, **1 rejected** |
 | Refusals | 2: `rank_records_by_risk` for Pinecrest Rural (scope), `change_discharge_decision` (forbidden) |
 
@@ -72,7 +74,7 @@ The CI threshold is now 0.90 (`.github/workflows/ci.yml`). The scripted planner 
 - **The cross-lens answer misses the point.** For the Harbor question (`t3_cross_lens_harbor.txt`), the scripted route calls `compare_members` and `rank_drivers`, and `lives_alone` does not appear in Harbor's top 5 drivers. The answer never addresses living alone. The analysis is in `docs/model_card.md` E5; it needs a diagnostic tool (planned: `segment_driver` or a feature-sign comparison across members).
 - **Proposal question 3 ("does the federated model beat Lakeshore's own model?")** routes to `model_card_facts`, which has no local-only baseline. A tool is needed.
 - **Injection in data is not tested yet.** The hospital CSVs have no free-text column. `adv04` injects through the question only.
-- `flag_chart_for_pharmacist` is a write action with no approval. It was never called under the template rule. Team rule v1 now uses it (3 calls in the checkpoint runs; `docs/approval_design.md`), but nobody has reviewed whether pharmacists want 538 flags a year.
+- `flag_chart_for_pharmacist` is a write action with no approval. It was never called under the template rule. Team rule v1 now uses it (2 calls in the checkpoint runs; `docs/approval_design.md`), but nobody has reviewed whether pharmacists want 423 flags a year.
 
 ## Open questions answered
 

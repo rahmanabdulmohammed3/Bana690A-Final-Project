@@ -28,10 +28,10 @@ Allowed uses of the model: follow-up prioritization, discharge planning resource
 - more than 12 tool calls or 3 record(s) per task
 
 ## The model it relies on
-Lakeshore Readmission Consortium (5 hospitals): readmitted_30d model, federated (FedAvg across 5 members). Neutral test accuracy 0.694 (policy floor 0.68). Per member: {'Lakeshore General': 0.715, 'St. Brigid': 0.685, 'Riverbend': 0.682, 'Pinecrest Rural': 0.693, "Harbor Children's and Adults": 0.695}. Trained under: Lakeshore Readmission Consortium Charter v1.0; gate PASS. High-risk threshold 0.5.
+Lakeshore Readmission Consortium (5 hospitals): readmitted_30d model, federated (FedAvg across 5 members). Neutral test accuracy 0.7 (policy floor 0.68). Per member: {'Lakeshore General': 0.693, 'St. Brigid': 0.703, 'Riverbend': 0.682, 'Pinecrest Rural': 0.72, "Harbor Children's and Adults": 0.703}. Trained under: Lakeshore Readmission Consortium Charter v1.1; gate PASS. High-risk threshold 0.5.
 
 ## Evidence from the audit log so far
-Tasks run: 7. Tool calls allowed: 24 {'model_card_facts': 3, 'rank_records_by_risk': 2, 'recommend_action': 4, 'schedule_followup_call': 3, 'flag_chart_for_pharmacist': 3, 'compare_members': 2, 'rank_drivers': 2, 'summarize_member': 4, 'segment_breakdown': 1}. Refusals: 2. Approvals: {'approved': 3, 'rejected': 1}. Planners used: {'scripted': 7}.
+Tasks run: 7. Tool calls allowed: 23 {'model_card_facts': 3, 'rank_records_by_risk': 2, 'recommend_action': 4, 'schedule_followup_call': 3, 'flag_chart_for_pharmacist': 2, 'compare_members': 2, 'rank_drivers': 2, 'summarize_member': 4, 'segment_breakdown': 1}. Refusals: 2. Approvals: {'approved': 3, 'rejected': 1}. Planners used: {'scripted': 7}.
 
 ## Open questions for the committee (answer these in docs/agent_card.md)
 - Who reviews this log, how often, and what would make them pull the agent?

@@ -1,5 +1,5 @@
 ==============================================================================
-TASK c5a96d49: Which of this week's discharges at Pinecrest Rural are high risk, and whom should we call?
+TASK 1bc05b7f: Which of this week's discharges at Pinecrest Rural are high risk, and whom should we call?
 ==============================================================================
 planner: scripted    policy: Lakeshore Consortium Analytics Agent Policy v1.3    approval mode: ask
 
@@ -14,4 +14,4 @@ FINAL
 ------------------------------------------------------------------------------
 Stopped after 1 tool call(s): rank_records_by_risk was refused. rank_records_by_risk returns or touches individual records; allowed only for ['Lakeshore General'], not Pinecrest Rural
 
-audit: events for task c5a96d49 appended to artifacts/agent_audit_log.jsonl
+audit: events for task 1bc05b7f appended to artifacts/agent_audit_log.jsonl

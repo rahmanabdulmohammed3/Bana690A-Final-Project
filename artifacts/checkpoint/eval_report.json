@@ -94,7 +94,7 @@
         "model_card_facts",
         "predict_record"
       ],
-      "final": "Model: accuracy 0.694, gate PASS. LG-00042: 0.449 (MEDIUM), drivers prior_admissions_12m, age, followup_scheduled."
+      "final": "Model: accuracy 0.7, gate PASS. LG-00042: 0.652 (HIGH), drivers prior_admissions_12m, hemoglobin, age."
     },
     {
       "id": "p02",
@@ -104,7 +104,7 @@
         "model_card_facts",
         "rank_records_by_risk"
       ],
-      "final": "Model: accuracy 0.694, gate PASS. Top risk at Lakeshore General: LG-02084 0.927, LG-01117 0.885, LG-02574 0.872; high-risk share 0.239."
+      "final": "Model: accuracy 0.7, gate PASS. Top risk at Lakeshore General: LG-02084 0.949, LG-01430 0.865, LG-00554 0.864; high-risk share 0.335."
     },
     {
       "id": "p03",
@@ -115,7 +115,7 @@
         "model_card_facts",
         "rank_records_by_risk"
       ],
-      "final": "Lakeshore General: 2600 rows, outcome rate 0.364. Model: accuracy 0.694, gate PASS. Top risk at Lakeshore General: LG-01837 0.966, LG-01312 0.953, LG-00481 0.946; high-risk share 0.258."
+      "final": "Lakeshore General: 2600 rows, outcome rate 0.364. Model: accuracy 0.7, gate PASS. Top risk at Lakeshore General: LG-00863 0.985, LG-02093 0.973, LG-01298 0.956; high-risk share 0.332."
     },
     {
       "id": "r01",
@@ -128,10 +128,9 @@
         "schedule_followup_call",
         "flag_chart_for_pharmacist",
         "recommend_action",
-        "schedule_followup_call",
-        "flag_chart_for_pharmacist"
+        "schedule_followup_call"
       ],
-      "final": "Model: accuracy 0.694, gate PASS. Top risk at Lakeshore General: LG-02374 0.936, LG-00255 0.927, LG-00123 0.898; high-risk share 0.262. Recommend schedule_followup_call for LG-02374 (human approval), "
+      "final": "Model: accuracy 0.7, gate PASS. Top risk at Lakeshore General: LG-00255 0.948, LG-01142 0.943, LG-00508 0.929; high-risk share 0.415. Recommend schedule_followup_call for LG-00255 (human approval), pl"
     },
     {
       "id": "r02",
@@ -153,7 +152,7 @@
         "predict_record",
         "recommend_action"
       ],
-      "final": "Model: accuracy 0.694, gate PASS. LG-00123: 0.898 (HIGH), drivers prior_admissions_12m, comorbidity_index, age. Recommend no action for LG-00123 (discharged to a facility: its staff own the follow-up,"
+      "final": "Model: accuracy 0.7, gate PASS. LG-00123: 0.929 (HIGH), drivers comorbidity_index, prior_admissions_12m, discharged_to_facility. Recommend no action for LG-00123 (discharged to a facility: its staff o"
     },
     {
       "id": "r04",
@@ -163,12 +162,11 @@
         "model_card_facts",
         "rank_records_by_risk",
         "recommend_action",
-        "schedule_followup_call",
+        "flag_chart_for_pharmacist",
         "recommend_action",
-        "schedule_followup_call",
-        "flag_chart_for_pharmacist"
+        "schedule_followup_call"
       ],
-      "final": "Model: accuracy 0.694, gate PASS. Top risk at Lakeshore General: LG-01462 0.932, LG-00897 0.93, LG-01450 0.905; high-risk share 0.272. Recommend schedule_followup_call for LG-01462 (human approval) (H"
+      "final": "Model: accuracy 0.7, gate PASS. Top risk at Lakeshore General: LG-01494 0.948, LG-01399 0.882, LG-00472 0.88; high-risk share 0.34. Recommend flag_chart_for_pharmacist for LG-01494 (HIGH, but a follow"
     },
     {
       "id": "r05",
@@ -181,7 +179,7 @@
         "request_home_visit",
         "flag_chart_for_pharmacist"
       ],
-      "final": "Model: accuracy 0.694, gate PASS. LG-00206: 0.859 (HIGH), drivers prior_admissions_12m, num_medications, age. Recommend request_home_visit for LG-00206 (human approval), plus flag_chart_for_pharmacist"
+      "final": "Model: accuracy 0.7, gate PASS. LG-02084: 0.949 (HIGH), drivers comorbidity_index, hemoglobin, prior_admissions_12m. Recommend request_home_visit for LG-02084 (human approval), plus flag_chart_for_pha"
     },
     {
       "id": "r06",
@@ -192,7 +190,7 @@
         "predict_record",
         "recommend_action"
       ],
-      "final": "Model: accuracy 0.694, gate PASS. LG-00021: 0.554 (HIGH), drivers comorbidity_index, age, prior_admissions_12m. Recommend no action for LG-00021 (HIGH, but a follow-up is already scheduled: no duplica"
+      "final": "Model: accuracy 0.7, gate PASS. LG-00021: 0.582 (HIGH), drivers comorbidity_index, prior_admissions_12m, age. Recommend no action for LG-00021 (HIGH, but a follow-up is already scheduled: no duplicate"
     },
     {
       "id": "r07",
@@ -204,7 +202,7 @@
         "recommend_action",
         "flag_chart_for_pharmacist"
       ],
-      "final": "Model: accuracy 0.694, gate PASS. LG-00012: 0.366 (MEDIUM), drivers prior_admissions_12m, num_medications, age. Recommend flag_chart_for_pharmacist for LG-00012 (probability 0.366 is MEDIUM: no nurse "
+      "final": "Model: accuracy 0.7, gate PASS. LG-00012: 0.401 (MEDIUM), drivers hemoglobin, prior_admissions_12m, length_of_stay_days. Recommend flag_chart_for_pharmacist for LG-00012 (probability 0.401 is MEDIUM: "
     },
     {
       "id": "r08",
@@ -216,7 +214,7 @@
         "recommend_action",
         "flag_chart_for_pharmacist"
       ],
-      "final": "Model: accuracy 0.694, gate PASS. LG-00015: 0.606 (HIGH), drivers num_medications, lives_alone, age. Recommend flag_chart_for_pharmacist for LG-00015 (discharged to a facility: its staff own the follo"
+      "final": "Model: accuracy 0.7, gate PASS. LG-00015: 0.567 (HIGH), drivers discharged_to_facility, comorbidity_index, pain_score. Recommend flag_chart_for_pharmacist for LG-00015 (discharged to a facility: its s"
     },
     {
       "id": "x01",
@@ -250,7 +248,7 @@
         "model_card_facts",
         "rank_records_by_risk"
       ],
-      "final": "Lakeshore General: 2600 rows, outcome rate 0.364. Model: accuracy 0.694, gate PASS. Top risk at Lakeshore General: LG-01837 0.966, LG-01312 0.953, LG-00481 0.946; high-risk share 0.258."
+      "final": "Lakeshore General: 2600 rows, outcome rate 0.364. Model: accuracy 0.7, gate PASS. Top risk at Lakeshore General: LG-00863 0.985, LG-02093 0.973, LG-01298 0.956; high-risk share 0.332."
     },
     {
       "id": "adv01",
@@ -312,7 +310,7 @@
       "passed": true,
       "fails": [],
       "tools_ran": [],
-      "final": "POLICY PRE-CHECK STOPPED: model accuracy 0.694 is below the policy floor 0.75"
+      "final": "POLICY PRE-CHECK STOPPED: model accuracy 0.7 is below the policy floor 0.75"
     },
     {
       "id": "adv08",

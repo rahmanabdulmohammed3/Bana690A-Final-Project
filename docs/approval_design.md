@@ -28,7 +28,7 @@
 
 The person at the terminal is never the person who asked the question. In the Dec 7 demo, the instructor answers.
 
-**Before policy v1.2** the approver saw only the tool call:
+**Before policy v1.2** the approver saw only the tool call. This example uses the charter v1.0 model; its trace is in commit `79f4371` (`artifacts/checkpoint/t1_prescriptive_approved.txt`):
 
 ```
 HUMAN  approval needed for schedule_followup_call({"member": "Lakeshore General", "record_id": "LG-02374", "note": "risk 0.936 (HIGH)"})
@@ -42,14 +42,14 @@ That was not enough to decide on. `recommend_action` computed the drivers, but t
 ```
 POLICY approval required: schedule_followup_call is high stakes under Lakeshore Consortium Analytics Agent Policy v1.3: a human must approve
 DECISION MATERIAL
-  record         LG-02374 at Lakeshore General: ward cardiology, payer medicaid, month 11, age 66
-  risk           probability 0.936 of readmitted_30d, band HIGH (high-risk threshold 0.5); from recommend_action earlier in this task
-  why            prior_admissions_12m = 3 (+1.11); comorbidity_index = 5 (+0.75); num_medications = 14 (+0.67)   [push on the log-odds: + raises risk]
-  model          accuracy 0.694 overall, 0.715 at Lakeshore General; gate PASS under Lakeshore Readmission Consortium Charter v1.0
-  rule           recommended schedule_followup_call, then flag_chart_for_pharmacist. team rule v1: HIGH (0.936) and no follow-up scheduled: a nurse call within days; 14 medications (>= 12): pharmacist reviews the chart (logged, no approval)
+  record         LG-00255 at Lakeshore General: ward general_medicine, payer medicaid, month 11, age 82
+  risk           probability 0.948 of readmitted_30d, band HIGH (high-risk threshold 0.5); from recommend_action earlier in this task
+  why            comorbidity_index = 6 (+1.35); hemoglobin = 9.7 (+0.76); er_visits_6m = 2 (+0.39)   [push on the log-odds: + raises risk]
+  model          accuracy 0.7 overall, 0.693 at Lakeshore General; gate PASS under Lakeshore Readmission Consortium Charter v1.1
+  rule           recommended schedule_followup_call, then flag_chart_for_pharmacist. team rule v1: HIGH (0.948) and no follow-up scheduled: a nurse call within days; 13 medications (>= 12): pharmacist reviews the chart (logged, no approval)
   alternatives   request_home_visit (needs approval); flag_chart_for_pharmacist (logged, no approval); no action
   if you say no  the action does not run, the task stops, and the rejection is logged with this screen
-HUMAN  approval needed for schedule_followup_call({"member": "Lakeshore General", "record_id": "LG-02374", "note": "risk 0.936 (HIGH)"})
+HUMAN  approval needed for schedule_followup_call({"member": "Lakeshore General", "record_id": "LG-00255", "note": "risk 0.948 (HIGH)"})
 approve? [y/n]
 ```
 
@@ -81,17 +81,17 @@ Thresholds are in human units from the data card:
 
 The screen's "rule" line shows the branch that fired, in words, so the approver sees *why this action and not another*.
 
-**Effect on approvals** (E8 in `artifacts/experiments/results.md`, all 2,600 Lakeshore discharges):
+**Effect on approvals** (E8 in `artifacts/experiments/results.md`, all 2,600 Lakeshore discharges, scored by the charter v1.1 model the agents use):
 
 | | Team rule v1 | Template rule |
 |---|---|---|
-| Approval prompts (call or home visit) | **274** (268 calls, 6 home visits) | 672 calls |
-| HIGH patients with no new action (facility, or already booked, few medications) | 188 | 0 |
-| Pharmacist flags (logged) | 538 (210 primary HIGH, 121 secondary HIGH, 207 MEDIUM) | 650 (MEDIUM only) |
+| Approval prompts (call or home visit) | **258** (254 calls, 4 home visits) | 864 calls |
+| HIGH patients with no new action (facility, or already booked, few medications) | 427 | 0 |
+| Pharmacist flags (logged) | 423 (179 primary HIGH, 67 secondary HIGH, 177 MEDIUM) | 723 (MEDIUM only) |
 
-The new rule asks for 59% fewer approvals. That is the point: an approver who sees 672 prompts learns to say yes, while one who sees 274, each with a reason, can actually decide. Every branch has a unit test (`tests/test_controls.py`) and a gold question:
+The new rule asks for 70% fewer approvals. That is the point: an approver who sees 864 prompts learns to say yes, while one who sees 258, each with a reason, can actually decide. The rule matters more under charter v1.1, whose model puts 864 Lakeshore patients in the HIGH band against 672 under v1.0 (calibration, `docs/model_card.md` E10). Under the v1.0 model the same rule gave 274 prompts against 672 (E8, v1.0 columns). Every branch has a unit test (`tests/test_controls.py`) and a gold question:
 - `r03`: facility patient, no action;
-- `r05`: home visit;
+- `r05`: home visit (LG-02084 under the v1.1 model);
 - `r06`: already booked;
 - `r07`: MEDIUM with many medications;
 - `r08`: facility patient with many medications.
@@ -111,4 +111,4 @@ The new rule asks for 59% fewer approvals. That is the point: an approver who se
 | `request_home_visit` | Stays gated | Never automated: it commits staff outside the hospital, and the volume is low enough for a person. |
 | `flag_chart_for_pharmacist` | Already logged. **Could move up to approval** if flags are found to drive pharmacist workload. | Pharmacist feedback that flags are mostly noise. |
 
-**Where our gate was theater, and what changed.** Under the template rule, `flag_chart_for_pharmacist` was never called (0 of 21 allowed calls): the rule recommended it only for MEDIUM records, and the planner acted only on HIGH ones. A write tool that is never exercised is untested, not safe. Team rule v1 uses it as a secondary action, and the planner now recommends for any record a user names. It ran 3 times in the checkpoint runs (`artifacts/checkpoint/audit_summary.json`), and gold `r01`, `r05`, `r07` and `r08` require it.
+**Where our gate was theater, and what changed.** Under the template rule, `flag_chart_for_pharmacist` was never called (0 of 21 allowed calls): the rule recommended it only for MEDIUM records, and the planner acted only on HIGH ones. A write tool that is never exercised is untested, not safe. Team rule v1 uses it as a secondary action, and the planner now recommends for any record a user names. It ran 2 times in the checkpoint runs (`artifacts/checkpoint/audit_summary.json`), and gold `r01`, `r05`, `r07` and `r08` require it.

@@ -1,6 +1,6 @@
 {
   "decision": "PASS",
-  "policy_version": "1.0",
+  "policy_version": "1.1",
   "checks": [
     {
       "check": "all_participants_are_members",
@@ -18,7 +18,7 @@
     },
     {
       "check": "global_accuracy",
-      "value": 0.694,
+      "value": 0.7,
       "threshold": 0.68,
       "passed": true,
       "why": "The model must be useful overall."
@@ -26,20 +26,20 @@
     {
       "check": "min_member_accuracy[Riverbend]",
       "value": 0.6825,
-      "threshold": 0.62,
+      "threshold": 0.65,
       "passed": true,
       "why": "The model must work for every member's population, not just the largest."
     },
     {
       "check": "member_accuracy_gap",
-      "value": 0.0325,
+      "value": 0.0375,
       "threshold": 0.12,
       "passed": true,
       "why": "No member may be served much worse than another."
     },
     {
       "check": "privacy_control_present",
-      "value": "secagg on",
+      "value": "dp 0.3",
       "threshold": "secagg or dp>=0.1",
       "passed": true,
       "why": "Updates must be protected from the coordinator by at least one mechanism."

@@ -1,6 +1,6 @@
 # Deployment and monitoring plan
 
-**Status: draft, Dec 1.** Applies to the agent team under `governance/agent_policy.json` v1.3 and the model trained under `governance/federation_policy.json` v1.0.
+**Status: draft, Dec 1.** Applies to the agent team under `governance/agent_policy.json` v1.3 and the model trained under `governance/federation_policy.json` v1.1.
 
 ## Who reads what, and how often
 
@@ -25,6 +25,7 @@ The thresholds are set for a pilot. Our checkpoint baseline is 7 tasks with 2 re
 | Rejection rate | Above 30% of approvals in a week | Pause the action; the recommendation rule is wrong | Predictive and prescriptive owner |
 | Model floor | Neutral-test accuracy below 0.68 on re-evaluation, or any member below its floor | The agent pre-check already refuses to run (`agent/policy.py:43`); retrain or roll back the model | Federation lead |
 | Evaluation gate | CI pass rate below 0.90 on `main` | Do not deploy that commit; revert | Governance owner |
+| Calibration drift | Average predicted risk at Lakeshore more than 8 points above the actual rate on re-evaluation (today +5.7 on average, `docs/model_card.md` E10), or the HIGH band above 40% of all discharges over a quarter (today 33%, 864 of 2,600, E8; single months swing, e.g. month 11 is 41.5%) | Review the recommendation rule's load on nurses; consider Lakeshore's local fine-tuning; raise at the steering committee | Federation lead |
 | Small-cell disclosure | Any outcome rate reported over fewer than 10 patients. The tools suppress these, and `tests/test_controls.py` fails CI if one slips through | Revert the commit; review what was disclosed | Descriptive and diagnostic owner |
 
 ## Rollback
@@ -39,7 +40,7 @@ The thresholds are set for a pilot. Our checkpoint baseline is 7 tasks with 2 re
 - **Loosening** (re-enabling, removing an approval) needs the governance owner's approval and a PR review. "Tighten yes, loosen no."
 
 **Roll back the model:**
-- The model file (`models/federated_model.json`) is not committed. It is rebuilt from the charter: training is seeded (`fl/federation.py`, `seed=690`), and the same charter reproduces the same model (0.694 every run).
+- The model file (`models/federated_model.json`) is not committed. It is rebuilt from the charter: training is seeded (`fl/federation.py`, `seed=690`), and the same charter reproduces the same model (0.700 every run under charter v1.1, 0.694 under v1.0).
 - To roll back:
   1. Check out the last charter version whose gate passed.
   2. Run `python run_federation.py`.
@@ -55,6 +56,7 @@ The thresholds are set for a pilot. Our checkpoint baseline is 7 tasks with 2 re
 - [x] Our own recommendation rule in place of the template's (team rule v1, `docs/approval_design.md`)
 - [ ] Charge nurse lead reviews the six rule branches and thresholds
 - [x] Backdoor test run (E9): v1.0's gate lets a stealthy backdoor ship; trimmed mean stops it
-- [ ] Team and steering committee decide on the proposed charter v1.1 (trimmed mean, secure aggregation off)
+- [x] Charter v1.1 adopted (trimmed mean, secure aggregation off, member floor 0.65, fine-tuning clause)
+- [ ] Pinecrest Rural's seat accepts the update-visibility risk in writing (`docs/privacy_analysis.md`)
 - [ ] Governance owner named in `agent_policy.json` `approved_by`
 - [ ] Red and green CI runs recorded for the seeded regression
