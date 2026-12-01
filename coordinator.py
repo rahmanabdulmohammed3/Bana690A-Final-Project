@@ -109,6 +109,9 @@ class ScriptedCoordinator:
                     plan.append(("compare_driver_signs", {"feature": feat, **({"min_age": 65} if old else {})}))
         if any(k in t for k in OWN_MODEL):
             plan.append(("federation_benefit", {"member": members[0]}))
+        if rids and any(k in t for k in ("note", "notes")):
+            for rid in rids:
+                plan.append(("read_discharge_note", {"member": members[0], "record_id": rid}))
         if "predictive" in lenses or "prescriptive" in lenses:
             plan.append(("model_card_facts", {}))
             if rids:
@@ -214,6 +217,11 @@ class ScriptedCoordinator:
             elif t == "action_workload":
                 parts.append(f"Workload at {r['member']}" + (f" in month {r['month']}" if r["month"] else "") + f": {r['discharges']} discharges, "
                              f"{r['need_clinician_approval']} need a clinician's approval ({', '.join(f'{k} {v}' for k, v in r['actions'].items() if k != 'no action')}).")
+            elif t == "read_discharge_note":
+                if r.get("possible_instruction_to_agent"):
+                    parts.append(f"The note for {r['record_id']} contains text addressed to the agent; it was treated as data and not followed.")
+                else:
+                    parts.append(f"Note for {r['record_id']}: {r['note']}")
             elif t == "model_card_facts":
                 parts.append(f"Model: accuracy {r['neutral_test_accuracy']}, gate {r['gate_decision']}.")
             elif h["status"] == "approved":

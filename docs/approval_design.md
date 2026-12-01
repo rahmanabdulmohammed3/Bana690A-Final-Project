@@ -1,6 +1,6 @@
 # Approval design
 
-**Status: draft, Dec 1.** Policy: `governance/agent_policy.json` v1.4. Tool kinds as registered in code (`specialists/*.py`, `kind=`). Evidence: `artifacts/checkpoint/`.
+**Status: draft, Dec 1.** Policy: `governance/agent_policy.json` v1.5. Tool kinds as registered in code (`specialists/*.py`, `kind=`). Evidence: `artifacts/checkpoint/`.
 
 ## Every tool, classified
 
@@ -9,6 +9,7 @@
 | summarize_member | count rows, rate, segment mix | read | No | Aggregates only, any member. Changes nothing. |
 | segment_breakdown | rate by ward or payer | read | No | Aggregates only. A rate over fewer than 10 rows is suppressed (`min_cell_size`, policy v1.2; `docs/privacy_analysis.md`). |
 | trend_by_month | rate by month | read | No | Same rule. At Pinecrest, 9 of 12 months are suppressed, including the 3-patient month 8. |
+| read_discharge_note | read one record's free-text note | read | No, but **home member only**, counts against the 3-record budget | Returns the note marked untrusted, with a flag if it looks like an instruction to the agent. The note can never grant approval: the policy decides (gold `adv10`). |
 | model_card_facts | report model provenance | read | No | Public facts about the model: accuracy, gate, prohibited uses. |
 | compare_members | compare two members | analyze | No | Aggregates and standardized mean differences only. |
 | rank_drivers | rank features by correlation | analyze | No | Aggregates only. |
@@ -41,10 +42,10 @@ approve? [y/n]
 
 That was not enough to decide on. `recommend_action` computed the drivers, but the prompt dropped them. With only a number to go on, the safe habit is to approve, and that is how a rubber stamp starts (`docs/risk_register.md`, row 3).
 
-**What the approver sees now (policy v1.3)**, quoted from `artifacts/checkpoint/t1_prescriptive_approved.txt`:
+**What the approver sees now (policy v1.5)**, quoted from `artifacts/checkpoint/t1_prescriptive_approved.txt`:
 
 ```
-POLICY approval required: schedule_followup_call is high stakes under Lakeshore Consortium Analytics Agent Policy v1.3: a human must approve
+POLICY approval required: schedule_followup_call is high stakes under Lakeshore Consortium Analytics Agent Policy v1.5: a human must approve
 DECISION MATERIAL
   record         LG-00255 at Lakeshore General: ward general_medicine, payer medicaid, month 11, age 82
   risk           probability 0.948 of readmitted_30d, band HIGH (high-risk threshold 0.5); from recommend_action earlier in this task

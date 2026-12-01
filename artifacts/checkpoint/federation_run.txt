@@ -1,6 +1,6 @@
 
 ==============================================================================
-  GOVERNED FEDERATION  |  charter v1.1  |  run 2fbfffee
+  GOVERNED FEDERATION  |  charter v1.1  |  run b46f727b
 ==============================================================================
 [stage 1] Charter pre-check (preventive)
   charter is internally consistent

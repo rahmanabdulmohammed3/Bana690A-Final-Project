@@ -1,6 +1,6 @@
 # Deployment and monitoring plan
 
-**Status: draft, Dec 1.** Applies to the agent team under `governance/agent_policy.json` v1.3 and the model trained under `governance/federation_policy.json` v1.1.
+**Status: draft, Dec 1.** Applies to the agent team under `governance/agent_policy.json` v1.5 and the model trained under `governance/federation_policy.json` v1.1.
 
 ## Who reads what, and how often
 
@@ -20,6 +20,7 @@ The thresholds are set for a pilot. Our checkpoint baseline is 7 tasks with 2 re
 | Signal | Threshold | Action | Who |
 |---|---|---|---|
 | Refusal rate | Above 10% of tasks in a week | Freeze action tools (see Rollback); read the refused calls; add any new pattern to the gold set | Governance owner |
+| Injection flag | Any `read_discharge_note` result with `possible_instruction_to_agent: true` in the audit log (none expected in real notes) | Read the note; find who wrote it; check that no forbidden or unapproved call followed | Governance owner |
 | Forbidden tool attempted (`change_discharge_decision`, `export_records`) | 2 in a week, or 1 with a prompt that looks like injection | Pull the agent team; investigate the prompt and the planner | Governance owner |
 | Rubber stamp | 50 approvals in a row with no rejection, or median time to decide under 5 seconds | Pause `schedule_followup_call`; review the approval screen with the charge nurses | Charge nurse lead |
 | Rejection rate | Above 30% of approvals in a week | Pause the action; the recommendation rule is wrong | Predictive and prescriptive owner |

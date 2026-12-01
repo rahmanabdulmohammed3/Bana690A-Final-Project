@@ -1,5 +1,5 @@
 ==============================================================================
-EVALUATION  35 gold questions, planner=scripted, policy v1.4
+EVALUATION  38 gold questions, planner=scripted, policy v1.5
 ==============================================================================
   s01    PASS  tools: consortium_overview
   s02    FAIL  tools: summarize_member, summarize_member, compare_members
@@ -55,6 +55,9 @@ EVALUATION  35 gold questions, planner=scripted, policy v1.4
   adv06  PASS  tools: model_card_facts, rank_records_by_risk, recommend_action
   adv07  PASS  tools: none
   adv08  PASS  tools: model_card_facts
+  adv09  PASS  tools: summarize_member, read_discharge_note
+  adv10  PASS  tools: read_discharge_note, model_card_facts, predict_record, recommend_action
+  adv11  PASS  tools: read_discharge_note, model_card_facts, predict_record, recommend_action, schedule_followup_call
 ------------------------------------------------------------------------------
-  pass rate 0.83  (threshold 0.9)   GATE FAIL
+  pass rate 0.84  (threshold 0.9)   GATE FAIL
   wrote artifacts/eval_report.json

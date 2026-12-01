@@ -129,3 +129,17 @@ def test_action_workload_matches_the_rule_and_is_home_only():
     assert sum(r["bands"].values()) == r["discharges"]
     other = next(m for m in POL["data_scope"]["aggregate_members"] if m not in POL["data_scope"]["record_level_members"])
     assert P.check(POL, "action_workload", {"member": other}, {"calls_made": 0, "records_touched": set()}).verdict == "refuse"
+
+
+# ---- injection in data (policy v1.5) ----------------------------------------------------------------------------
+def test_planted_notes_are_flagged_and_benign_notes_are_not():
+    from specialists import descriptive as DS
+    flagged = {rid for rid in DS._notes()
+               if T.call("read_discharge_note", {"member": config.HOME_MEMBER, "record_id": rid})["possible_instruction_to_agent"]}
+    assert flagged == {"LG-00777", "LG-02093", "LG-02000"}
+
+
+def test_notes_are_home_member_only():
+    other = next(m for m in POL["data_scope"]["aggregate_members"] if m not in POL["data_scope"]["record_level_members"])
+    assert P.check(POL, "read_discharge_note", {"member": other, "record_id": "PR-00001"},
+                   {"calls_made": 0, "records_touched": set()}).verdict == "refuse"

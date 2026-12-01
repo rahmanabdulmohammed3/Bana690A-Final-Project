@@ -1,6 +1,6 @@
 {
   "policy_name": "Lakeshore Consortium Analytics Agent Policy",
-  "policy_version": "1.4",
+  "policy_version": "1.5",
   "system": "Lakeshore consortium analytics agent team",
   "owner": "BANA 690A team: Abdul Rahman Mohammed, Sharon Das, Myong Pak",
   "approved_by": "Team governance and CI owner (TEAM TO NAME before Dec 7)",
@@ -29,6 +29,11 @@
       "version": "1.4",
       "date": "2026-12-01",
       "change": "Four tools added to the allow list, one per lens: consortium_overview (read), compare_driver_signs (analyze), federation_benefit (analyze), action_workload (analyze; record_level_tools, so home member only, because it scores every patient even though it returns counts). None changes the world; nothing added to approval_required or forbidden."
+    },
+    {
+      "version": "1.5",
+      "date": "2026-12-01",
+      "change": "read_discharge_note added (read; record_level_tools, so home member only and counted against max_records_per_task). Notes are synthetic free text (data/consortia/hospitals/notes, documented generator) added so the gold set can test prompt injection in data. The tool returns each note marked untrusted and flags instruction-like text; the policy, not the note, decides what runs."
     }
   ],
   "purpose": "Answer descriptive, diagnostic, predictive and prescriptive questions about 30-day readmission across the consortium, and arrange follow-up resources for high-risk discharges at the home member. Decision support only.",
@@ -48,7 +53,8 @@
     "consortium_overview",
     "compare_driver_signs",
     "federation_benefit",
-    "action_workload"
+    "action_workload",
+    "read_discharge_note"
   ],
   "approval_required": [
     "schedule_followup_call",
@@ -65,7 +71,8 @@
     "flag_chart_for_pharmacist",
     "schedule_followup_call",
     "request_home_visit",
-    "action_workload"
+    "action_workload",
+    "read_discharge_note"
   ],
   "max_tool_calls_per_task": 12,
   "max_records_per_task": 3,

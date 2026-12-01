@@ -1,6 +1,6 @@
 # Privacy analysis
 
-**Status: draft, Dec 1, charter v1.1 (adopted after the backdoor test, E9) and agent policy v1.3.** Numbers come from `artifacts/experiments/results.md` (regenerate with `python experiments/run_experiments.py`): E2 is privacy cost, E3 attacks, E7 privacy attacks. The cell counts come from the descriptive tools run on Pinecrest Rural.
+**Status: draft, Dec 1, charter v1.1 (adopted after the backdoor test, E9) and agent policy v1.5.** Numbers come from `artifacts/experiments/results.md` (regenerate with `python experiments/run_experiments.py`): E2 is privacy cost, E3 attacks, E7 privacy attacks. The cell counts come from the descriptive tools run on Pinecrest Rural.
 
 ## What the federation protects
 
