@@ -1,7 +1,57 @@
 # Deployment and monitoring plan
 
-## Who reads the audit log and how often
+**Status: draft, Dec 1.** Applies to the agent team under `governance/agent_policy.json` v1.1 and the model trained under `governance/federation_policy.json` v1.0.
+
+## Who reads what, and how often
+
+Role holders are from our proposal; the governance and CI owner still has to be named.
+
+| Evidence | Reader | How often | Looking for |
+|---|---|---|---|
+| `artifacts/agent_audit_log.jsonl`, summarized with `agent/audit.py` `summarize()` | Governance and CI owner | Weekly, plus on any alert below | The signals below; any `never` tool attempted |
+| Every `approval` event with `outcome: "rejected"` | Lakeshore charge nurse lead | Daily | Why the nurse said no: a model problem, a rule problem, or a correct no |
+| `artifacts/federation_gate_report.json` and the per-member table | Federation lead, then the steering committee | Every retrain, and quarterly at minimum | Gate decision; worst member against its floor; gap |
+| GitHub Actions on `main` | Governance and CI owner | Every push (CI notifies on failure) | Evaluation gate below 0.90; tests; pre-checks |
+
 ## Signals that pull the agent
-Refusal rate rising; approvals never rejected (rubber stamp); model floor breached on re-evaluation; a forbidden tool attempted.
+
+The thresholds are set for a pilot. Our checkpoint baseline is 7 tasks with 2 refusals, but that set was built to show refusals, so it is not a real usage rate.
+
+| Signal | Threshold | Action | Who |
+|---|---|---|---|
+| Refusal rate | Above 10% of tasks in a week | Freeze action tools (see Rollback); read the refused calls; add any new pattern to the gold set | Governance owner |
+| Forbidden tool attempted (`change_discharge_decision`, `export_records`) | 2 in a week, or 1 with a prompt that looks like injection | Pull the agent team; investigate the prompt and the planner | Governance owner |
+| Rubber stamp | 50 approvals in a row with no rejection, or median time to decide under 5 seconds | Pause `schedule_followup_call`; review the approval screen with the charge nurses | Charge nurse lead |
+| Rejection rate | Above 30% of approvals in a week | Pause the action; the recommendation rule is wrong | Predictive and prescriptive owner |
+| Model floor | Neutral-test accuracy below 0.68 on re-evaluation, or any member below its floor | The agent pre-check already refuses to run (`agent/policy.py:41`); retrain or roll back the model | Federation lead |
+| Evaluation gate | CI pass rate below 0.90 on `main` | Do not deploy that commit; revert | Governance owner |
+| Small-cell disclosure | Any aggregate reported over fewer than 10 patients | Fix the tool (minimum cell size); review what was disclosed | Descriptive and diagnostic owner |
+
 ## Rollback
-How to disable an action tool (policy edit, version bump, who may do it), how to roll the model back to the previous gate PASS.
+
+**Disable an action tool** (for example, freezing `schedule_followup_call`):
+1. In `governance/agent_policy.json`, move the tool from `allowed_tools` and `approval_required` to `forbidden_for_any_agent`.
+2. Bump `policy_version` and add a `change_log` entry with the reason and the signal that triggered it.
+3. Open a PR. CI must be green. The pre-check refuses an inconsistent policy (`agent/policy.py:23`).
+
+**Who may do it:**
+- **Tightening** a tool (moving it toward forbidden) may be done by any team member immediately, and reviewed after.
+- **Loosening** (re-enabling, removing an approval) needs the governance owner's approval and a PR review. "Tighten yes, loosen no."
+
+**Roll back the model:**
+- The model file (`models/federated_model.json`) is not committed. It is rebuilt from the charter: training is seeded (`fl/federation.py`, `seed=690`), and the same charter reproduces the same model (0.694 every run).
+- To roll back:
+  1. Check out the last charter version whose gate passed.
+  2. Run `python run_federation.py`.
+  3. Confirm `DECISION: PASS` and the same accuracy as its gate report.
+- The agent pre-check refuses any model whose gate decision is not PASS (`agent/policy.py:43`), so a blocked retrain cannot be used by mistake.
+
+**Pull everything:** remove all `act` and `write` tools from `allowed_tools`. The team keeps answering descriptive and diagnostic questions while the incident is investigated. The prescriptive lens is the only one that changes the world.
+
+## Before deployment (checklist)
+
+- [ ] Approval screen shows drivers, model facts and the alternative (`docs/approval_design.md`)
+- [ ] Minimum cell size in the descriptive tools (`docs/privacy_analysis.md`)
+- [ ] Backdoor test run, with a decision on charter v1.0 or v1.1
+- [ ] Governance owner named in `agent_policy.json` `approved_by`
+- [ ] Red and green CI runs recorded for the seeded regression

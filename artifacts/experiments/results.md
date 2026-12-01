@@ -75,3 +75,19 @@ Cost versus no protection (positive = accuracy lost):
 ## E6 Floor test
 
 Worst member at seed 690: Riverbend at 0.6825. Charter floor 0.62; headroom 0.0625. Any min_member_accuracy above 0.6825 blocks the gate.
+
+## E7 Privacy attacks
+
+Reconstruction of PR-00001 (Pinecrest Rural) from its single-record update: max error 0.0 sd in plain mode; 5.79 sd from the masked update under secure aggregation.
+
+Membership inference (loss threshold; 0.5 = the attacker learns nothing):
+
+| Member | Rows each side | FedAvg model | Local-only model |
+|---|---|---|---|
+| Lakeshore General | 400 | 0.507 | 0.51 |
+| St. Brigid | 400 | 0.5 | 0.502 |
+| Riverbend | 400 | 0.512 | 0.517 |
+| Pinecrest Rural | 90 | 0.6 | 0.628 |
+| Harbor Children's and Adults | 400 | 0.522 | 0.52 |
+
+Chance level at 90 rows per side (no members on either side, 500 draws): mean 0.539, 95th percentile 0.583, 99th 0.6; share at or above Pinecrest's FedAvg result: 0.016.

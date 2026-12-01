@@ -91,7 +91,7 @@ The question we left open in the proposal is now answered: the effect holds amon
 
 ## Decisions (charter v1.1, PROPOSED: team to confirm before committing)
 
-1. **Aggregation, from E3.** Turn secure aggregation off, set `reject_update_norm_above` to 2.5, keep clipping at 2.0 and DP at 0.3. Therefore the charter trades update secrecy from the coordinator for the ability to reject a poisoned update. The privacy analysis must name who accepts that residual risk.
+1. **Aggregation, from E3 (conditional).** One option is to turn secure aggregation off, set `reject_update_norm_above` to 2.5, and keep clipping at 2.0 and DP at 0.3. That trades update secrecy from the coordinator for the ability to reject a poisoned update. The gate already blocks the crude attack: 0.445 is below the 0.68 floor. So `docs/privacy_analysis.md` recommends **keeping v1.0 until the backdoor test is run**, and switching only if the gate misses a backdoor.
 2. **Fine-tuning clause, from E4 and E5.** St. Brigid and Harbor may fine-tune the shared model locally (up to 3 epochs) for their own use. The shared model and its card stay the consortium's. Therefore any future record-level scope for Harbor requires the fine-tuned model, or dropping `lives_alone` for Harbor, not the shared one.
 3. **Per-member floor, from E1 and E6.** The worst member is Riverbend at 0.6825 (seed 690) and 0.675 (5-seed mean). The current floor of 0.62 leaves 0.06 of headroom, too loose to catch a member being served badly. Proposed `min_member_accuracy` is 0.65. Any floor above 0.6825 blocks today's model (E6).
 

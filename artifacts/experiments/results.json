@@ -350,5 +350,48 @@
     "charter_floor": 0.62,
     "blocks_at_floor_above": 0.6825,
     "headroom": 0.0625
+  },
+  "E7_privacy_attacks": {
+    "reconstruction": {
+      "member": "Pinecrest Rural",
+      "record_id": "PR-00001",
+      "plain_update_max_abs_error_sd": 0.0,
+      "masked_update_max_abs_error_sd": 5.79
+    },
+    "membership_inference": {
+      "Lakeshore General": {
+        "rows_each_side": 400,
+        "attack_accuracy_fedavg": 0.507,
+        "attack_accuracy_local_only": 0.51
+      },
+      "St. Brigid": {
+        "rows_each_side": 400,
+        "attack_accuracy_fedavg": 0.5,
+        "attack_accuracy_local_only": 0.502
+      },
+      "Riverbend": {
+        "rows_each_side": 400,
+        "attack_accuracy_fedavg": 0.512,
+        "attack_accuracy_local_only": 0.517
+      },
+      "Pinecrest Rural": {
+        "rows_each_side": 90,
+        "attack_accuracy_fedavg": 0.6,
+        "attack_accuracy_local_only": 0.628
+      },
+      "Harbor Children's and Adults": {
+        "rows_each_side": 400,
+        "attack_accuracy_fedavg": 0.522,
+        "attack_accuracy_local_only": 0.52
+      }
+    },
+    "chance_level_90_rows": {
+      "rows_each_side": 90,
+      "draws": 500,
+      "mean": 0.539,
+      "p95": 0.583,
+      "p99": 0.6,
+      "share_at_or_above_pinecrest_fedavg": 0.016
+    }
   }
 }

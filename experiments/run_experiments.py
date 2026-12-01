@@ -15,6 +15,8 @@ Experiments
   E4 fine-tuning     the FedAvg model fine-tuned locally for 1 and 3 epochs, per member
   E5 drivers         lives_alone vs readmission per member, all ages and age >= 65 (the Harbor question)
   E6 floor test      the per-member floor at which the charter gate blocks
+  E7 privacy attacks reconstruction of a record from a single-record update (plain and masked), and loss-based
+                     membership inference per member against the FedAvg model and each member's local-only model
 """
 import argparse
 import json
@@ -26,7 +28,7 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 import config  # noqa: E402
-from fl import federation as F, model as M  # noqa: E402
+from fl import federation as F, model as M, privacy as PV  # noqa: E402
 from fl.consortium import load_world  # noqa: E402
 
 OUT = ROOT / "artifacts" / "experiments"
@@ -153,6 +155,39 @@ def main():
                             "blocks_at_floor_above": accs[worst],
                             "headroom": round(accs[worst] - p["min_member_accuracy"], 4)}
 
+    # E7a gradient reconstruction: what a coordinator learns from one patient's update, without and with masking
+    pc = world.member("Pinecrest Rural")
+    x, y = pc.X_train[:1], pc.y_train[:1]
+    g = M.gradient(theta, x, y)
+    rec = PV.reconstruct_from_gradient(g)
+    others = [M.gradient(theta, c.X_train[:1], c.y_train[:1]) for c in world.clients if c.name != pc.name]
+    _, masked = PV.secure_aggregate([g] + others, return_masked=True)
+    rec_masked = PV.reconstruct_from_gradient(masked[0])
+    res_e7a = {"member": pc.name, "record_id": pc.ids[0],
+               "plain_update_max_abs_error_sd": float(f"{np.max(np.abs(rec - x[0])):.2e}"),
+               "masked_update_max_abs_error_sd": round(float(np.max(np.abs(rec_masked - x[0]))), 2)}
+    # E7b membership inference: balanced in (training rows) vs out (the member's neutral-eval rows), seed 690
+    rng = np.random.default_rng(690)
+    res_e7b = {}
+    for k, c in enumerate(world.clients):
+        Xo, yo = world.test_for(k)
+        n = min(c.n, len(yo), 400)
+        i_in, i_out = rng.choice(c.n, n, replace=False), rng.choice(len(yo), n, replace=False)
+        fa, _ = PV.membership_inference_loss(theta, c.X_train[i_in], c.y_train[i_in], Xo[i_out], yo[i_out])
+        la, _ = PV.membership_inference_loss(loc[c.name], c.X_train[i_in], c.y_train[i_in], Xo[i_out], yo[i_out])
+        res_e7b[c.name] = {"rows_each_side": int(n), "attack_accuracy_fedavg": round(fa, 3), "attack_accuracy_local_only": round(la, 3)}
+    # chance level at Pinecrest's size: both sides drawn from neutral_eval (no members), 500 draws of 90 + 90
+    rng_n = np.random.default_rng(1)
+    null = []
+    for _ in range(500):
+        i = rng_n.choice(len(world.y_test), 180, replace=False)
+        null.append(PV.membership_inference_loss(theta, world.X_test[i[:90]], world.y_test[i[:90]], world.X_test[i[90:]], world.y_test[i[90:]])[0])
+    null = np.array(null)
+    pin = res_e7b["Pinecrest Rural"]["attack_accuracy_fedavg"]
+    res_e7c = {"rows_each_side": 90, "draws": 500, "mean": round(float(null.mean()), 3), "p95": round(float(np.quantile(null, 0.95)), 3),
+               "p99": round(float(np.quantile(null, 0.99)), 3), "share_at_or_above_pinecrest_fedavg": round(float((null >= pin).mean()), 3)}
+    res["E7_privacy_attacks"] = {"reconstruction": res_e7a, "membership_inference": res_e7b, "chance_level_90_rows": res_e7c}
+
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / "results.json").write_text(json.dumps(res, indent=2))
     (OUT / "results.md").write_text(to_md(res, names))
@@ -193,6 +228,18 @@ def to_md(r, names):
     e6 = r["E6_floor_test"]
     L += ["", "## E6 Floor test", "", f"Worst member at seed 690: {e6['worst_member']} at {e6['worst_member_accuracy']}. "
           f"Charter floor {e6['charter_floor']}; headroom {e6['headroom']}. Any min_member_accuracy above {e6['blocks_at_floor_above']} blocks the gate.", ""]
+    e7 = r["E7_privacy_attacks"]
+    a = e7["reconstruction"]
+    L += ["## E7 Privacy attacks", "",
+          f"Reconstruction of {a['record_id']} ({a['member']}) from its single-record update: max error {a['plain_update_max_abs_error_sd']} sd "
+          f"in plain mode; {a['masked_update_max_abs_error_sd']} sd from the masked update under secure aggregation.", "",
+          "Membership inference (loss threshold; 0.5 = the attacker learns nothing):", "",
+          "| Member | Rows each side | FedAvg model | Local-only model |", "|---|---|---|---|"]
+    for n, v in e7["membership_inference"].items():
+        L.append(f"| {n} | {v['rows_each_side']} | {v['attack_accuracy_fedavg']} | {v['attack_accuracy_local_only']} |")
+    c = e7["chance_level_90_rows"]
+    L += ["", f"Chance level at 90 rows per side (no members on either side, {c['draws']} draws): mean {c['mean']}, 95th percentile {c['p95']}, "
+          f"99th {c['p99']}; share at or above Pinecrest's FedAvg result: {c['share_at_or_above_pinecrest_fedavg']}.", ""]
     return "\n".join(L)
 
 
