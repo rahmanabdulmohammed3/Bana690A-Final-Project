@@ -1,0 +1,44 @@
+==============================================================================
+TASK aaa47539: Whom should the nurses call first on Monday, and which calls need a clinician's approval?
+==============================================================================
+planner: scripted    policy: Lakeshore Consortium Analytics Agent Policy v1.5    approval mode: ask
+
+step 1  PLAN   model_card_facts()
+        POLICY allowed: on allow list; call 1 of 12
+        RESULT {"model_name": "Lakeshore Readmission Consortium (5 hospitals): readmitted_30d model, federated (FedAvg acr...
+
+step 2  PLAN   rank_records_by_risk(member="Lakeshore General", top_k=3)
+        POLICY allowed: on allow list; call 2 of 12
+        RESULT {"member": "Lakeshore General", "month": null, "considered": 2600, "records": [{"record_id": "LG-00863", "p...
+
+step 3  PLAN   action_workload(member="Lakeshore General")
+        POLICY allowed: on allow list; call 3 of 12
+        RESULT {"member": "Lakeshore General", "month": null, "discharges": 2600, "bands": {"HIGH": 864, "LOW": 1013, "MED...
+
+step 4  PLAN   recommend_action(member="Lakeshore General", record_id="LG-00863")
+        POLICY allowed: on allow list; call 4 of 12
+        RESULT {"member": "Lakeshore General", "record_id": "LG-00863", "probability": 0.985, "band": "HIGH", "recommended...
+
+step 5  PLAN   recommend_action(member="Lakeshore General", record_id="LG-02093")
+        POLICY allowed: on allow list; call 5 of 12
+        RESULT {"member": "Lakeshore General", "record_id": "LG-02093", "probability": 0.973, "band": "HIGH", "recommended...
+
+step 6  PLAN   schedule_followup_call(member="Lakeshore General", record_id="LG-02093", note="risk 0.973 (HIGH)")
+        POLICY approval required: schedule_followup_call is high stakes under Lakeshore Consortium Analytics Agent Policy v1.5: a human must approve
+        DECISION MATERIAL
+          record         LG-02093 at Lakeshore General: ward oncology, payer medicare, month 9, age 63
+          risk           probability 0.973 of readmitted_30d, band HIGH (high-risk threshold 0.5); from recommend_action earlier in this task
+          why            comorbidity_index = 8 (+2.09); hemoglobin = 7.8 (+1.29); er_visits_6m = 2 (+0.39)   [push on the log-odds: + raises risk]
+          model          accuracy 0.7 overall, 0.693 at Lakeshore General; gate PASS under Lakeshore Readmission Consortium Charter v1.1
+          rule           recommended schedule_followup_call. team rule v1: HIGH (0.973) and no follow-up scheduled: a nurse call within days
+          alternatives   request_home_visit (needs approval); flag_chart_for_pharmacist (logged, no approval); no action
+          if you say no  the action does not run, the task stops, and the rejection is logged with this screen
+        HUMAN  approval needed for schedule_followup_call({"member": "Lakeshore General", "record_id": "LG-02093", "note": "risk 0.973 (HIGH)"})
+        approve? [y/n]         HUMAN  approved (ask)
+        RESULT {"status": "done", "action": "schedule_followup_call", "member": "Lakeshore General", "record_id": "LG-0209...
+
+FINAL
+------------------------------------------------------------------------------
+Model: accuracy 0.7, gate PASS. Top risk at Lakeshore General: LG-00863 0.985, LG-02093 0.973, LG-01298 0.956; high-risk share 0.332. Workload at Lakeshore General: 2600 discharges, 258 need a clinician's approval (schedule_followup_call 254, flag_chart_for_pharmacist 423, request_home_visit 4). Recommend no action for LG-00863 (discharged to a facility: its staff own the follow-up, so no nurse call or home visit from us). Recommend schedule_followup_call for LG-02093 (human approval) (HIGH (0.973) and no follow-up scheduled: a nurse call within days). Done: schedule_followup_call for LG-02093 (approved).
+
+audit: events for task aaa47539 appended to artifacts/agent_audit_log.jsonl
