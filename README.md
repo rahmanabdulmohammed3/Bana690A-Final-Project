@@ -60,6 +60,8 @@ Video: *link to be added*.
 
 CI fails below a gold-set pass rate of **0.90** (`.github/workflows/ci.yml`). CI uses the scripted planner, which is deterministic, so any failure is a real regression rather than noise. With 38 gold questions, 0.90 tolerates at most 3 failures. Removing `rank_drivers` from the allow list fails 6 of 38 (pass rate 0.84). With the earlier 30-question set the same regression scored 0.867, which the template's 0.85 would have passed, so we keep the margin (`artifacts/checkpoint/eval_seeded_regression_no_rank_drivers.txt`).
 
+**The gate shown failing and passing on GitHub.** Commit `eb2d074` removed `rank_drivers` on purpose. CI failed at the evaluation gate step only (federation and unit tests passed; 6 of 38 gold questions failed, 0.84 < 0.90): [red run](https://github.com/rahmanabdulmohammed3/Bana690A-Final-Project/actions/runs/46550594911). The revert, `47d191e`, passed: [green run](https://github.com/rahmanabdulmohammed3/Bana690A-Final-Project/actions/runs/46550780764).
+
 ## Using the OpenAI planner
 
 ```

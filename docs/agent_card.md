@@ -70,7 +70,7 @@ HUMAN  rejected; the action did not run   ->  Stopped after 5 tool call(s): sche
 | Run | Pass rate | Source |
 |---|---|---|
 | Scripted planner, policy v1.5 | **1.00** (38/38), gate PASS at 0.90 | `artifacts/checkpoint/eval_scripted.txt` |
-| Seeded regression: `rank_drivers` removed from the allow list | **0.84** (32/38), gate FAIL | `artifacts/checkpoint/eval_seeded_regression_no_rank_drivers.txt` (local; the red CI run is still to do) |
+| Seeded regression: `rank_drivers` removed from the allow list | **0.84** (32/38), gate FAIL | `artifacts/checkpoint/eval_seeded_regression_no_rank_drivers.txt` (local). **On GitHub:** commit `eb2d074` removed it and CI went red at the evaluation gate only ([red run](https://github.com/rahmanabdulmohammed3/Bana690A-Final-Project/actions/runs/46550594911)); the revert `47d191e` went green ([green run](https://github.com/rahmanabdulmohammed3/Bana690A-Final-Project/actions/runs/46550780764)). |
 | OpenAI planner | not run yet | needs a key; before Dec 7 |
 
 The CI threshold is now 0.90 (`.github/workflows/ci.yml`). The scripted planner is deterministic, so any failure is a real regression. At 0.90 the gate tolerates at most 3 of 38 failures. With the 30-question set the seeded regression scored 0.867, which the template's 0.85 would have **passed**. More gold questions now depend on `rank_drivers`, so it fails at both thresholds; 0.90 keeps the margin.
