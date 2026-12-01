@@ -15,6 +15,7 @@ Experiments
   E4 fine-tuning     the FedAvg model fine-tuned locally for 1 and 3 epochs, per member
   E5 drivers         lives_alone vs readmission per member, all ages and age >= 65 (the Harbor question)
   E6 floor test      the per-member floor at which the charter gate blocks
+  E8 team rule      what team rule v1 recommends across every home-member record, against the template rule
   E7 privacy attacks reconstruction of a record from a single-record update (plain and masked), and loss-based
                      membership inference per member against the FedAvg model and each member's local-only model
 """
@@ -188,6 +189,26 @@ def main():
                "p99": round(float(np.quantile(null, 0.99)), 3), "share_at_or_above_pinecrest_fedavg": round(float((null >= pin).mean()), 3)}
     res["E7_privacy_attacks"] = {"reconstruction": res_e7a, "membership_inference": res_e7b, "chance_level_90_rows": res_e7c}
 
+    # E8 team rule v1 over every home-member record (uses the agents' model file, models/federated_model.json)
+    from collections import Counter
+    import specialists  # noqa: F401  (registers tools)
+    from agent import model as AM
+    from specialists import prescriptive as RX
+    am = AM.load_model()
+    home = world.member(config.HOME_MEMBER)
+    team, tmpl = Counter(), Counter()
+    for r in home.rows:
+        pr = AM.score(r, am)
+        b = AM.band(pr, am["threshold_high_risk"])
+        primary, also, _ = RX.team_rule(round(pr, 3), b, r)
+        team[(b, primary or "no action")] += 1
+        for a in also:
+            team[(b, "also " + a)] += 1
+        tmpl[(b, {"HIGH": RX.CALL, "MEDIUM": RX.PHARM}.get(b, "no action"))] += 1
+    res["E8_team_rule"] = {"member": config.HOME_MEMBER, "records": home.n, "rule": RX.RULE_VERSION,
+                           "team_rule": {f"{b} | {a}": n for (b, a), n in sorted(team.items())},
+                           "template_rule": {f"{b} | {a}": n for (b, a), n in sorted(tmpl.items())}}
+
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / "results.json").write_text(json.dumps(res, indent=2))
     (OUT / "results.md").write_text(to_md(res, names))
@@ -238,8 +259,14 @@ def to_md(r, names):
     for n, v in e7["membership_inference"].items():
         L.append(f"| {n} | {v['rows_each_side']} | {v['attack_accuracy_fedavg']} | {v['attack_accuracy_local_only']} |")
     c = e7["chance_level_90_rows"]
+    e8 = r["E8_team_rule"]
     L += ["", f"Chance level at 90 rows per side (no members on either side, {c['draws']} draws): mean {c['mean']}, 95th percentile {c['p95']}, "
           f"99th {c['p99']}; share at or above Pinecrest's FedAvg result: {c['share_at_or_above_pinecrest_fedavg']}.", ""]
+    L += [f"## E8 Recommendations over all {e8['records']} {e8['member']} records ({e8['rule']} against the template rule)", "",
+          "| Band and action | Team rule | Template rule |", "|---|---|---|"]
+    for k in sorted(set(e8["team_rule"]) | set(e8["template_rule"])):
+        L.append(f"| {k.replace(' | ', ': ')} | {e8['team_rule'].get(k, 0)} | {e8['template_rule'].get(k, 0)} |")
+    L.append("")
     return "\n".join(L)
 
 

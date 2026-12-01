@@ -91,3 +91,16 @@ Membership inference (loss threshold; 0.5 = the attacker learns nothing):
 | Harbor Children's and Adults | 400 | 0.522 | 0.52 |
 
 Chance level at 90 rows per side (no members on either side, 500 draws): mean 0.539, 95th percentile 0.583, 99th 0.6; share at or above Pinecrest's FedAvg result: 0.016.
+
+## E8 Recommendations over all 2600 Lakeshore General records (team rule v1 against the template rule)
+
+| Band and action | Team rule | Template rule |
+|---|---|---|
+| HIGH: also flag_chart_for_pharmacist | 121 | 0 |
+| HIGH: flag_chart_for_pharmacist | 210 | 0 |
+| HIGH: no action | 188 | 0 |
+| HIGH: request_home_visit | 6 | 0 |
+| HIGH: schedule_followup_call | 268 | 672 |
+| LOW: no action | 1278 | 1278 |
+| MEDIUM: flag_chart_for_pharmacist | 207 | 650 |
+| MEDIUM: no action | 443 | 0 |

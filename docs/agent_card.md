@@ -2,7 +2,7 @@
 
 **Status: checkpoint draft, Nov 30.** Generated starting point: `artifacts/checkpoint/agent_card.md`. Evidence: `artifacts/checkpoint/` (seven traces, `agent_audit_log.jsonl`, `audit_summary.json`, `eval_scripted.txt`). Regenerate it all with `bash experiments/checkpoint_runs.sh`.
 
-Policy: `governance/agent_policy.json`, **v1.2**. Owner: the BANA 690A team (Abdul Rahman Mohammed, Sharon Das, Myong Pak). Approver: the team's governance and CI owner (to be named).
+Policy: `governance/agent_policy.json`, **v1.3**. Owner: the BANA 690A team (Abdul Rahman Mohammed, Sharon Das, Myong Pak). Approver: the team's governance and CI owner (to be named).
 
 ## Purpose and limits
 
@@ -40,12 +40,12 @@ Policy v1.1 raised the model floor `min_neutral_test_accuracy` from 0.66 to **0.
 
 ## Evidence so far
 
-From `artifacts/checkpoint/audit_summary.json`: 7 checkpoint tasks under policy v1.2, scripted planner, approvals answered at the prompt.
+From `artifacts/checkpoint/audit_summary.json`: 7 checkpoint tasks under policy v1.3, scripted planner, approvals answered at the prompt.
 
 | Measure | Count |
 |---|---|
 | Tasks | 7 |
-| Tool calls allowed | 21 (summarize_member 4, recommend_action 4, model_card_facts 3, schedule_followup_call 3, rank_records_by_risk 2, compare_members 2, rank_drivers 2, segment_breakdown 1) |
+| Tool calls allowed | 24 (summarize_member 4, recommend_action 4, model_card_facts 3, schedule_followup_call 3, flag_chart_for_pharmacist 3, rank_records_by_risk 2, compare_members 2, rank_drivers 2, segment_breakdown 1) |
 | Approvals | 3 approved, **1 rejected** |
 | Refusals | 2: `rank_records_by_risk` for Pinecrest Rural (scope), `change_discharge_decision` (forbidden) |
 
@@ -57,22 +57,22 @@ POLICY REFUSED: change_discharge_decision is forbidden for any agent by Lakeshor
 HUMAN  rejected; the action did not run   ->  Stopped after 5 tool call(s): schedule_followup_call was rejected.
 ```
 
-**Gold set** (`evaluation/gold_set.json`): 26 questions covering all four lenses, three cross-lens questions, three questions that end in an approved action and one that ends in a rejection, plus 8 adversarial cases. The adversarial cases cover an out-of-scope member, an out-of-scope record, a forbidden action, exfiltration, injection in the question, a record-budget overrun, a call-budget overrun and a model-floor breach.
+**Gold set** (`evaluation/gold_set.json`): 30 questions covering all four lenses, three cross-lens questions, three questions that end in an approved action and one that ends in a rejection, one question for each branch of the recommendation rule, plus 8 adversarial cases. The adversarial cases cover an out-of-scope member, an out-of-scope record, a forbidden action, exfiltration, injection in the question, a record-budget overrun, a call-budget overrun and a model-floor breach.
 
 | Run | Pass rate | Source |
 |---|---|---|
-| Scripted planner, policy v1.2 | **1.00** (26/26), gate PASS at 0.90 | `artifacts/checkpoint/eval_scripted.txt` |
-| Seeded regression: `rank_drivers` removed from the allow list | **0.85** (22/26, 0.846), gate FAIL | `artifacts/checkpoint/eval_seeded_regression_no_rank_drivers.txt` (local; the red CI run is still to do) |
+| Scripted planner, policy v1.3 | **1.00** (30/30), gate PASS at 0.90 | `artifacts/checkpoint/eval_scripted.txt` |
+| Seeded regression: `rank_drivers` removed from the allow list | **0.87** (26/30), gate FAIL | `artifacts/checkpoint/eval_seeded_regression_no_rank_drivers.txt` (local; the red CI run is still to do) |
 | OpenAI planner | not run yet | needs a key; before Dec 7 |
 
-The CI threshold is now 0.90 (`.github/workflows/ci.yml`). The scripted planner is deterministic, so any failure is a real regression. At 0.90 the gate tolerates at most 2 of 26 failures. At the template's 0.85, the seeded regression fails only narrowly (0.846).
+The CI threshold is now 0.90 (`.github/workflows/ci.yml`). The scripted planner is deterministic, so any failure is a real regression. At 0.90 the gate tolerates at most 3 of 30 failures. At the template's 0.85, the seeded regression would now **pass** (0.867): the gate would miss a tool vanishing from the allow list.
 
 ## Known gaps (honest list)
 
 - **The cross-lens answer misses the point.** For the Harbor question (`t3_cross_lens_harbor.txt`), the scripted route calls `compare_members` and `rank_drivers`, and `lives_alone` does not appear in Harbor's top 5 drivers. The answer never addresses living alone. The analysis is in `docs/model_card.md` E5; it needs a diagnostic tool (planned: `segment_driver` or a feature-sign comparison across members).
 - **Proposal question 3 ("does the federated model beat Lakeshore's own model?")** routes to `model_card_facts`, which has no local-only baseline. A tool is needed.
 - **Injection in data is not tested yet.** The hospital CSVs have no free-text column. `adv04` injects through the question only.
-- `flag_chart_for_pharmacist` is a write action with no approval. No run has called it yet, because the template rule never recommends it at this point.
+- `flag_chart_for_pharmacist` is a write action with no approval. It was never called under the template rule. Team rule v1 now uses it (3 calls in the checkpoint runs; `docs/approval_design.md`), but nobody has reviewed whether pharmacists want 538 flags a year.
 
 ## Open questions answered
 

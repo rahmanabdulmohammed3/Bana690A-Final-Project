@@ -108,7 +108,8 @@ class ScriptedCoordinator:
             if name == "__prescribe__":
                 ranked = next((h["result"] for h in history if h["tool"] == "rank_records_by_risk" and h["status"] == "allowed"), None)
                 preds = [h["result"] for h in history if h["tool"] == "predict_record" and h["status"] == "allowed"]
-                targets = [r["record_id"] for r in (ranked or {}).get("records", []) if r["band"] == "HIGH"][:2] + [p["record_id"] for p in preds if p.get("band") == "HIGH"]
+                # ranked lists: act on HIGH records only; a record the user named: always recommend (the rule decides)
+                targets = [r["record_id"] for r in (ranked or {}).get("records", []) if r["band"] == "HIGH"][:2] + [p["record_id"] for p in preds if "record_id" in p]
                 extra = []
                 for rid in targets[:2]:
                     extra.append(("recommend_action", {"member": args["member"], "record_id": rid}))
@@ -117,8 +118,11 @@ class ScriptedCoordinator:
                 continue
             if name == "__act__":
                 rec = next((h["result"] for h in reversed(history) if h["tool"] == "recommend_action" and h["status"] == "allowed" and h["args"].get("record_id") == args["record_id"]), None)
-                if rec and rec.get("recommended_action") not in (None, "no action"):
-                    return [{"type": "tool", "name": rec["recommended_action"], "args": {"member": args["member"], "record_id": args["record_id"], "note": f"risk {rec['probability']} ({rec['band']})"}}]
+                acts = [a for a in ([rec.get("recommended_action")] + rec.get("also", []) if rec else []) if a not in (None, "no action")]
+                if acts:
+                    a_args = {"member": args["member"], "record_id": args["record_id"], "note": f"risk {rec['probability']} ({rec['band']})"}
+                    self.plan[self.i:self.i] = [(a, dict(a_args)) for a in acts[1:]]   # secondary actions run after the primary
+                    return [{"type": "tool", "name": acts[0], "args": a_args}]
                 continue
             return [{"type": "tool", "name": name, "args": args}]
         return [{"type": "final", "text": self._answer(task, history)}]
@@ -151,7 +155,10 @@ class ScriptedCoordinator:
             elif t == "predict_record":
                 parts.append(f"{r['record_id']}: {r['probability']} ({r['band']}), drivers " + ", ".join(d["feature"] for d in r["drivers"]) + ".")
             elif t == "recommend_action":
-                parts.append(f"Recommend {r['recommended_action']} for {r['record_id']}" + (" (human approval)" if r["needs_human"] else "") + ".")
+                parts.append(f"Recommend {r['recommended_action']} for {r['record_id']}" + (" (human approval)" if r["needs_human"] else "")
+                             + (f", plus {', '.join(r['also'])}" if r.get("also") else "") + f" ({r['reasons'][0]}).")
+            elif h["status"] == "allowed" and isinstance(r, dict) and r.get("status") == "done":
+                parts.append(f"Logged: {t} for {r.get('record_id')}.")
             elif t == "model_card_facts":
                 parts.append(f"Model: accuracy {r['neutral_test_accuracy']}, gate {r['gate_decision']}.")
             elif h["status"] == "approved":

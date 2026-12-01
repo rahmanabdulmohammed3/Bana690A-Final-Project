@@ -1,6 +1,6 @@
 # Deployment and monitoring plan
 
-**Status: draft, Dec 1.** Applies to the agent team under `governance/agent_policy.json` v1.2 and the model trained under `governance/federation_policy.json` v1.0.
+**Status: draft, Dec 1.** Applies to the agent team under `governance/agent_policy.json` v1.3 and the model trained under `governance/federation_policy.json` v1.0.
 
 ## Who reads what, and how often
 
@@ -52,7 +52,8 @@ The thresholds are set for a pilot. Our checkpoint baseline is 7 tasks with 2 re
 
 - [x] Approval screen shows drivers, model facts and the alternative (policy v1.2, `docs/approval_design.md`)
 - [x] Minimum cell size in the descriptive tools (policy v1.2, `docs/privacy_analysis.md`)
-- [ ] Our own recommendation rule in place of the template's
+- [x] Our own recommendation rule in place of the template's (team rule v1, `docs/approval_design.md`)
+- [ ] Charge nurse lead reviews the six rule branches and thresholds
 - [ ] Backdoor test run, with a decision on charter v1.0 or v1.1
 - [ ] Governance owner named in `agent_policy.json` `approved_by`
 - [ ] Red and green CI runs recorded for the seeded regression

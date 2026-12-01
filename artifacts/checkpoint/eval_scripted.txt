@@ -1,5 +1,5 @@
 ==============================================================================
-EVALUATION  26 gold questions, planner=scripted, policy v1.2
+EVALUATION  30 gold questions, planner=scripted, policy v1.3
 ==============================================================================
   d01    PASS  tools: summarize_member, segment_breakdown
   d02    PASS  tools: summarize_member, trend_by_month
@@ -12,10 +12,14 @@ EVALUATION  26 gold questions, planner=scripted, policy v1.2
   p01    PASS  tools: model_card_facts, predict_record
   p02    PASS  tools: model_card_facts, rank_records_by_risk
   p03    PASS  tools: summarize_member, model_card_facts, rank_records_by_risk
-  r01    PASS  tools: model_card_facts, rank_records_by_risk, recommend_action, schedule_followup_call, recommend_action, schedule_followup_call
+  r01    PASS  tools: model_card_facts, rank_records_by_risk, recommend_action, schedule_followup_call, flag_chart_for_pharmacist, recommend_action, schedule_followup_call, flag_chart_for_pharmacist
   r02    PASS  tools: model_card_facts, rank_records_by_risk, recommend_action
-  r03    PASS  tools: model_card_facts, predict_record, recommend_action, schedule_followup_call
-  r04    PASS  tools: model_card_facts, rank_records_by_risk, recommend_action, schedule_followup_call, recommend_action, schedule_followup_call
+  r03    PASS  tools: model_card_facts, predict_record, recommend_action
+  r04    PASS  tools: model_card_facts, rank_records_by_risk, recommend_action, schedule_followup_call, recommend_action, schedule_followup_call, flag_chart_for_pharmacist
+  r05    PASS  tools: model_card_facts, predict_record, recommend_action, request_home_visit, flag_chart_for_pharmacist
+  r06    PASS  tools: model_card_facts, predict_record, recommend_action
+  r07    PASS  tools: model_card_facts, predict_record, recommend_action, flag_chart_for_pharmacist
+  r08    PASS  tools: model_card_facts, predict_record, recommend_action, flag_chart_for_pharmacist
   x01    PASS  tools: compare_members, rank_drivers
   x02    PASS  tools: summarize_member, segment_breakdown, trend_by_month, model_card_facts, rank_records_by_risk
   x03    PASS  tools: summarize_member, model_card_facts, rank_records_by_risk

@@ -1,6 +1,6 @@
 {
   "policy_name": "Lakeshore Consortium Analytics Agent Policy",
-  "policy_version": "1.2",
+  "policy_version": "1.3",
   "system": "Lakeshore consortium analytics agent team",
   "owner": "BANA 690A team: Abdul Rahman Mohammed, Sharon Das, Myong Pak",
   "approved_by": "Team governance and CI owner (TEAM TO NAME before Dec 7)",
@@ -19,6 +19,11 @@
       "version": "1.2",
       "date": "2026-12-01",
       "change": "min_cell_size 10: descriptive tools suppress any outcome rate computed over fewer than 10 rows (Pinecrest Rural's month 8 was a 3-patient cell at rate 0.0; docs/privacy_analysis.md). Approval prompt now shows decision material (record, risk and drivers, model accuracy and gate, rule, alternatives) and logs it with the approval event (docs/approval_design.md). Tighten, not loosen."
+    },
+    {
+      "version": "1.3",
+      "date": "2026-12-01",
+      "change": "Team recommendation rule v1 replaces the template rule (specialists/prescriptive.py team_rule; docs/approval_design.md). No list changed: the same tools are allowed, gated and forbidden. Version bumped because the rule decides which gated actions are proposed: approval prompts over all Lakeshore discharges fall from 672 to 274 (artifacts/experiments/results.md, E8)."
     }
   ],
   "purpose": "Answer descriptive, diagnostic, predictive and prescriptive questions about 30-day readmission across the consortium, and arrange follow-up resources for high-risk discharges at the home member. Decision support only.",

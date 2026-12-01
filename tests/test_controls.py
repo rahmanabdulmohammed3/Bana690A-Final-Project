@@ -62,3 +62,39 @@ def test_rejection_is_logged_with_the_screen_the_human_saw():
     last = [e for e in A.read_log(POL) if e["event"] == "approval"][-1]
     assert last["outcome"] == "rejected"
     assert any(line.startswith("why:") for line in last["material"])
+
+
+# ---- team rule v1 (specialists/prescriptive.py team_rule): one test per branch -----------------------------------
+from specialists import prescriptive as RX  # noqa: E402
+
+
+def _r(**kw):
+    base = {"num_medications": 5, "discharged_to_facility": 0, "lives_alone": 0, "mobility_score": 6, "followup_scheduled": 0}
+    base.update(kw)
+    return {k: str(v) for k, v in base.items()}
+
+
+def test_rule_low_band_does_nothing():
+    assert RX.team_rule(0.1, "LOW", _r(num_medications=20))[:2] == (None, [])
+
+
+def test_rule_facility_never_gets_nurse_time():
+    assert RX.team_rule(0.95, "HIGH", _r(discharged_to_facility=1))[:2] == (None, [])
+    assert RX.team_rule(0.95, "HIGH", _r(discharged_to_facility=1, num_medications=14))[:2] == (RX.PHARM, [])
+
+
+def test_rule_home_visit_only_for_highest_risk_alone_and_immobile():
+    assert RX.team_rule(0.90, "HIGH", _r(lives_alone=1, mobility_score=2))[0] == RX.VISIT
+    assert RX.team_rule(0.80, "HIGH", _r(lives_alone=1, mobility_score=2))[0] == RX.CALL      # below 0.85
+    assert RX.team_rule(0.90, "HIGH", _r(lives_alone=0, mobility_score=2))[0] == RX.CALL      # not alone
+    assert RX.team_rule(0.90, "HIGH", _r(lives_alone=1, mobility_score=6))[0] == RX.CALL      # mobile
+
+
+def test_rule_no_duplicate_call():
+    assert RX.team_rule(0.7, "HIGH", _r(followup_scheduled=1))[:2] == (None, [])
+
+
+def test_rule_polypharmacy_adds_a_logged_flag():
+    assert RX.team_rule(0.7, "HIGH", _r(num_medications=12)) [:2] == (RX.CALL, [RX.PHARM])
+    assert RX.team_rule(0.4, "MEDIUM", _r(num_medications=12))[:2] == (RX.PHARM, [])
+    assert RX.team_rule(0.4, "MEDIUM", _r(num_medications=11))[:2] == (None, [])

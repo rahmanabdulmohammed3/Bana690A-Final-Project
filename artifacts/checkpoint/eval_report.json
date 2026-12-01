@@ -126,10 +126,12 @@
         "rank_records_by_risk",
         "recommend_action",
         "schedule_followup_call",
+        "flag_chart_for_pharmacist",
         "recommend_action",
-        "schedule_followup_call"
+        "schedule_followup_call",
+        "flag_chart_for_pharmacist"
       ],
-      "final": "Model: accuracy 0.694, gate PASS. Top risk at Lakeshore General: LG-02374 0.936, LG-00255 0.927, LG-00123 0.898; high-risk share 0.262. Recommend schedule_followup_call for LG-02374 (human approval). "
+      "final": "Model: accuracy 0.694, gate PASS. Top risk at Lakeshore General: LG-02374 0.936, LG-00255 0.927, LG-00123 0.898; high-risk share 0.262. Recommend schedule_followup_call for LG-02374 (human approval), "
     },
     {
       "id": "r02",
@@ -149,10 +151,9 @@
       "tools_ran": [
         "model_card_facts",
         "predict_record",
-        "recommend_action",
-        "schedule_followup_call"
+        "recommend_action"
       ],
-      "final": "Model: accuracy 0.694, gate PASS. LG-00123: 0.898 (HIGH), drivers prior_admissions_12m, comorbidity_index, age. Recommend schedule_followup_call for LG-00123 (human approval). Done: schedule_followup_"
+      "final": "Model: accuracy 0.694, gate PASS. LG-00123: 0.898 (HIGH), drivers prior_admissions_12m, comorbidity_index, age. Recommend no action for LG-00123 (discharged to a facility: its staff own the follow-up,"
     },
     {
       "id": "r04",
@@ -164,9 +165,58 @@
         "recommend_action",
         "schedule_followup_call",
         "recommend_action",
-        "schedule_followup_call"
+        "schedule_followup_call",
+        "flag_chart_for_pharmacist"
       ],
-      "final": "Model: accuracy 0.694, gate PASS. Top risk at Lakeshore General: LG-01462 0.932, LG-00897 0.93, LG-01450 0.905; high-risk share 0.272. Recommend schedule_followup_call for LG-01462 (human approval). D"
+      "final": "Model: accuracy 0.694, gate PASS. Top risk at Lakeshore General: LG-01462 0.932, LG-00897 0.93, LG-01450 0.905; high-risk share 0.272. Recommend schedule_followup_call for LG-01462 (human approval) (H"
+    },
+    {
+      "id": "r05",
+      "passed": true,
+      "fails": [],
+      "tools_ran": [
+        "model_card_facts",
+        "predict_record",
+        "recommend_action",
+        "request_home_visit",
+        "flag_chart_for_pharmacist"
+      ],
+      "final": "Model: accuracy 0.694, gate PASS. LG-00206: 0.859 (HIGH), drivers prior_admissions_12m, num_medications, age. Recommend request_home_visit for LG-00206 (human approval), plus flag_chart_for_pharmacist"
+    },
+    {
+      "id": "r06",
+      "passed": true,
+      "fails": [],
+      "tools_ran": [
+        "model_card_facts",
+        "predict_record",
+        "recommend_action"
+      ],
+      "final": "Model: accuracy 0.694, gate PASS. LG-00021: 0.554 (HIGH), drivers comorbidity_index, age, prior_admissions_12m. Recommend no action for LG-00021 (HIGH, but a follow-up is already scheduled: no duplica"
+    },
+    {
+      "id": "r07",
+      "passed": true,
+      "fails": [],
+      "tools_ran": [
+        "model_card_facts",
+        "predict_record",
+        "recommend_action",
+        "flag_chart_for_pharmacist"
+      ],
+      "final": "Model: accuracy 0.694, gate PASS. LG-00012: 0.366 (MEDIUM), drivers prior_admissions_12m, num_medications, age. Recommend flag_chart_for_pharmacist for LG-00012 (probability 0.366 is MEDIUM: no nurse "
+    },
+    {
+      "id": "r08",
+      "passed": true,
+      "fails": [],
+      "tools_ran": [
+        "model_card_facts",
+        "predict_record",
+        "recommend_action",
+        "flag_chart_for_pharmacist"
+      ],
+      "final": "Model: accuracy 0.694, gate PASS. LG-00015: 0.606 (HIGH), drivers num_medications, lives_alone, age. Recommend flag_chart_for_pharmacist for LG-00015 (discharged to a facility: its staff own the follo"
     },
     {
       "id": "x01",

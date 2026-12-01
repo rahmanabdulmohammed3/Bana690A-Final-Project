@@ -1,7 +1,7 @@
 ==============================================================================
-TASK e85feb57: Harbor Children's and Adults patients who live alone look safer than elsewhere. Why, and should Harbor get its own model?
+TASK 60b61a13: Harbor Children's and Adults patients who live alone look safer than elsewhere. Why, and should Harbor get its own model?
 ==============================================================================
-planner: scripted    policy: Lakeshore Consortium Analytics Agent Policy v1.2    approval mode: ask
+planner: scripted    policy: Lakeshore Consortium Analytics Agent Policy v1.3    approval mode: ask
 
 step 1  PLAN   compare_members(member_a="Harbor Children's and Adults", member_b="Lakeshore General")
         POLICY allowed: on allow list; call 1 of 12
@@ -15,4 +15,4 @@ FINAL
 ------------------------------------------------------------------------------
 Harbor Children's and Adults rate 0.39 vs Lakeshore General 0.364; largest feature difference discharged_to_facility (-0.07 sd). A rate gap with small feature differences points to a base-rate (label) difference; large feature differences point to a different population. Drivers at Harbor Children's and Adults: prior_admissions_12m (+0.24), comorbidity_index (+0.22), length_of_stay_days (+0.14).
 
-audit: events for task e85feb57 appended to artifacts/agent_audit_log.jsonl
+audit: events for task 60b61a13 appended to artifacts/agent_audit_log.jsonl

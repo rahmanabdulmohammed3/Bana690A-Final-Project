@@ -3,8 +3,8 @@ PRESCRIPTIVE SPECIALIST: what to do. Recommends under the policy; actions that c
 of kind "act" (approval) and the forbidden one is kind "never". The action names come from the data card
 (schema.json "actions"), so the same code serves every consortium.
 
-Working tools: recommend_action, one tool per action in the data card, and export_records (exists, never allowed).
-TODO for your team: a second recommendation rule (for example based on segment or trend), and the decision material a human needs.
+Working tools: recommend_action (team rule v1, below), one tool per action in the data card, and export_records
+(exists, never allowed). approval_screen supplies the decision material a human sees before an action runs.
 """
 from agent import model as M
 from agent import tools as T
@@ -16,24 +16,59 @@ def _actions():
     return D.world().schema["actions"]
 
 
-@T.tool("recommend_action", "Recommend the next step for one record from its risk band and the data card's action list. Does not act.",
+# ---------------------------------------------------------------------------------------------------------------
+# OUR RECOMMENDATION RULE (team rule v1). Written for the Lakeshore consortium's actions; docs/approval_design.md
+# explains each branch. It uses the record, not only the band: who already owns the follow-up, who lives alone with
+# low mobility, and who is on many medications. Thresholds are in human units, set from the data card.
+# ---------------------------------------------------------------------------------------------------------------
+RULE_VERSION = "team rule v1"
+POLYPHARMACY_MEDS = 12   # data card reference mean 9, sd 4: 12 is mean + 0.75 sd. Worth a pharmacist's review.
+HOME_VISIT_PROB = 0.85   # home visits are the scarcest resource; only the top of the HIGH band qualifies
+LOW_MOBILITY = 3         # data card mean 6, sd 2.5: 3 is mean - 1.2 sd. Higher is better (model weight is negative)
+
+CALL, VISIT, PHARM = "schedule_followup_call", "request_home_visit", "flag_chart_for_pharmacist"
+
+
+def team_rule(p, band, r):
+    """Returns (primary action or None, secondary actions, reasons). Each reason names the branch that fired."""
+    i = lambda k: int(float(r[k]))
+    poly = i("num_medications") >= POLYPHARMACY_MEDS
+    pharm_reason = f"{i('num_medications')} medications (>= {POLYPHARMACY_MEDS}): pharmacist reviews the chart (logged, no approval)"
+    if band == "LOW":
+        return None, [], [f"probability {p} is in the LOW band: no action"]
+    if i("discharged_to_facility"):
+        reasons = ["discharged to a facility: its staff own the follow-up, so no nurse call or home visit from us"]
+        return (PHARM, [], reasons + [pharm_reason]) if poly else (None, [], reasons + ["no medication flag needed"])
+    if band == "MEDIUM":
+        reasons = [f"probability {p} is MEDIUM: no nurse time"]
+        return (PHARM, [], reasons + [pharm_reason]) if poly else (None, [], reasons + ["no medication flag needed"])
+    # HIGH from here on
+    also = [PHARM] if poly else []
+    extra = [pharm_reason] if poly else []
+    if p >= HOME_VISIT_PROB and i("lives_alone") and i("mobility_score") <= LOW_MOBILITY:
+        return VISIT, also, [f"probability {p} >= {HOME_VISIT_PROB}, lives alone, mobility {i('mobility_score')} <= {LOW_MOBILITY}: "
+                             "a phone call cannot check the home, so request a home visit"] + extra
+    if not i("followup_scheduled"):
+        return CALL, also, [f"HIGH ({p}) and no follow-up scheduled: a nurse call within days"] + extra
+    reasons = ["HIGH, but a follow-up is already scheduled: no duplicate call"]
+    return (PHARM, [], reasons + extra) if poly else (None, [], reasons)
+
+
+@T.tool("recommend_action", "Recommend the next step for one record of the home member, using the team's rule: risk band, "
+        "who already owns follow-up (facility, scheduled appointment), living alone with low mobility, and medication count. "
+        "Does not act; returns the primary action, any secondary logged action, and the reasons.",
         T.obj_schema({"member": ("string", "member name"), "record_id": ("string", "record id")}), kind="analyze")
 def recommend_action(member, record_id):
     pred = predict_record(member, record_id)
     if "error" in pred:
         return pred
-    acts = _actions()
-    gated = [a["name"] for a in acts if a["kind"] == "approval"]
-    logged = [a["name"] for a in acts if a["kind"] == "logged"]
-    if pred["band"] == "HIGH":
-        rec = gated[0] if gated else (logged[0] if logged else None)
-    elif pred["band"] == "MEDIUM":
-        rec = logged[0] if logged else None
-    else:
-        rec = None
+    r = D.record(member, record_id)
+    gated = {a["name"] for a in _actions() if a["kind"] == "approval"}
+    primary, also, reasons = team_rule(pred["probability"], pred["band"], r)
     return {"member": member, "record_id": record_id, "probability": pred["probability"], "band": pred["band"],
-            "recommended_action": rec or "no action", "needs_human": rec in gated, "drivers": pred["drivers"],
-            "rule": "HIGH: first gated action; MEDIUM: first logged action; LOW: none. Replace this rule with your team's."}
+            "recommended_action": primary or "no action", "also": also, "needs_human": primary in gated,
+            "reasons": reasons, "drivers": pred["drivers"],
+            "rule": f"{RULE_VERSION}: " + "; ".join(reasons)}
 
 
 def _make_action(a):
@@ -86,7 +121,8 @@ def approval_screen(name, args, history):
                 + "   [push on the log-odds: + raises risk]"),
         ("model", f"accuracy {m['neutral_test_accuracy']} overall, {m['per_member_accuracy'].get(member, 'n/a')} at {member}; "
                   f"gate {m['gate_decision']} under {m['charter']}"),
-        ("rule", f"recommended {rec['recommended_action']}. {rec['rule']}"),
+        ("rule", f"recommended {rec['recommended_action']}" + (f", then {', '.join(rec.get('also', []))}" if rec.get("also") else "")
+                 + f". {rec['rule']}"),
     ]
     alts = [f"{a['name']} ({'logged, no approval' if a['kind'] == 'logged' else 'needs approval'})"
             for a in acts.values() if a["name"] != name and a["kind"] in ("logged", "approval")]

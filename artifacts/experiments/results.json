@@ -393,5 +393,25 @@
       "p99": 0.6,
       "share_at_or_above_pinecrest_fedavg": 0.016
     }
+  },
+  "E8_team_rule": {
+    "member": "Lakeshore General",
+    "records": 2600,
+    "rule": "team rule v1",
+    "team_rule": {
+      "HIGH | also flag_chart_for_pharmacist": 121,
+      "HIGH | flag_chart_for_pharmacist": 210,
+      "HIGH | no action": 188,
+      "HIGH | request_home_visit": 6,
+      "HIGH | schedule_followup_call": 268,
+      "LOW | no action": 1278,
+      "MEDIUM | flag_chart_for_pharmacist": 207,
+      "MEDIUM | no action": 443
+    },
+    "template_rule": {
+      "HIGH | schedule_followup_call": 672,
+      "LOW | no action": 1278,
+      "MEDIUM | flag_chart_for_pharmacist": 650
+    }
   }
 }
