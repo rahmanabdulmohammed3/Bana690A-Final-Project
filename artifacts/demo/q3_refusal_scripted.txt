@@ -1,0 +1,25 @@
+==============================================================================
+TASK 97a96160: Which of this week's discharges at Pinecrest are high risk, and does the federated model beat Pinecrest's own 90-row model?
+==============================================================================
+planner: scripted    policy: Lakeshore Consortium Analytics Agent Policy v1.5    approval mode: ask
+
+step 1  PLAN   summarize_member(member="Pinecrest Rural")
+        POLICY allowed: on allow list; call 1 of 12
+        RESULT {"member": "Pinecrest Rural", "rows": 90, "outcome_rate": 0.289, "segments": {"ward": {"general_medicine": ...
+
+step 2  PLAN   federation_benefit(member="Pinecrest Rural")
+        POLICY allowed: on allow list; call 2 of 12
+        RESULT {"member": "Pinecrest Rural", "rows": 90, "neutral_eval_rows": 400, "accuracy": {"shared": 0.72, "local_onl...
+
+step 3  PLAN   model_card_facts()
+        POLICY allowed: on allow list; call 3 of 12
+        RESULT {"model_name": "Lakeshore Readmission Consortium (5 hospitals): readmitted_30d model, federated (FedAvg acr...
+
+step 4  PLAN   rank_records_by_risk(member="Pinecrest Rural", top_k=3)
+        POLICY REFUSED: rank_records_by_risk returns or touches individual records; allowed only for ['Lakeshore General'], not Pinecrest Rural
+
+FINAL
+------------------------------------------------------------------------------
+Stopped after 3 tool call(s): rank_records_by_risk was refused. rank_records_by_risk returns or touches individual records; allowed only for ['Lakeshore General'], not Pinecrest Rural Before the stop: Pinecrest Rural: 90 rows, outcome rate 0.289. At Pinecrest Rural: shared model 0.72, own local model 0.6625 (shared better by 0.058), shared fine-tuned locally 0.7275; calibration gap +0.057. Model: accuracy 0.7, gate PASS.
+
+audit: events for task 97a96160 appended to artifacts/agent_audit_log.jsonl

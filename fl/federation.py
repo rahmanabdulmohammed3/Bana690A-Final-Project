@@ -104,6 +104,11 @@ def run(world, cfg: Config, on_round=None):
                 deltas, clipped_flags = aggregators.clip(deltas, cfg.clip_norm)
             if len(deltas) == 0:
                 agg = np.zeros_like(theta)
+            elif cfg.dp_noise > 0 and cfg.aggregator not in ("mean", "simple_mean"):
+                # Robust aggregation AND DP: aggregate the (clipped) updates robustly, then add the same Gaussian noise
+                # gaussian_dp would add. Before this branch existed, a charter asking for trimmed_mean with DP silently
+                # got a plain mean (gaussian_dp averages). Team fix, Dec 1; evidence in artifacts/experiments (E9).
+                agg = agg_fn(deltas, sizes) + rng.normal(0, cfg.dp_noise * (cfg.clip_norm or 1.0), len(theta)) / len(deltas)
             elif cfg.dp_noise > 0:
                 agg, _ = privacy.gaussian_dp(deltas, cfg.clip_norm or 1.0, cfg.dp_noise, rng)
             else:

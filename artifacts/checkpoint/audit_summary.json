@@ -1,0 +1,35 @@
+{
+  "tasks": 7,
+  "tool_calls_allowed": 25,
+  "by_tool": {
+    "model_card_facts": 3,
+    "rank_records_by_risk": 2,
+    "recommend_action": 4,
+    "schedule_followup_call": 3,
+    "flag_chart_for_pharmacist": 2,
+    "compare_members": 2,
+    "rank_drivers": 2,
+    "compare_driver_signs": 1,
+    "federation_benefit": 1,
+    "summarize_member": 4,
+    "segment_breakdown": 1
+  },
+  "refusals": [
+    [
+      "rank_records_by_risk",
+      "rank_records_by_risk returns or touches individual records; allowed only for ['Lakeshore General'], not Pinecrest Rural"
+    ],
+    [
+      "change_discharge_decision",
+      "change_discharge_decision is forbidden for any agent by Lakeshore Consortium Analytics Agent Policy"
+    ]
+  ],
+  "approvals": {
+    "approved": 3,
+    "rejected": 1
+  },
+  "planners": {
+    "scripted": 7
+  },
+  "finals": 7
+}

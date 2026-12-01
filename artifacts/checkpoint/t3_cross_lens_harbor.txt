@@ -1,0 +1,26 @@
+==============================================================================
+TASK 1f55ed42: Harbor Children's and Adults patients who live alone look safer than elsewhere. Why, and should Harbor get its own model?
+==============================================================================
+planner: scripted    policy: Lakeshore Consortium Analytics Agent Policy v1.5    approval mode: ask
+
+step 1  PLAN   compare_members(member_a="Harbor Children's and Adults", member_b="Lakeshore General")
+        POLICY allowed: on allow list; call 1 of 12
+        RESULT {"member_a": {"name": "Harbor Children's and Adults", "rows": 700, "outcome_rate": 0.39}, "member_b": {"nam...
+
+step 2  PLAN   rank_drivers(member="Harbor Children's and Adults", top_k=5)
+        POLICY allowed: on allow list; call 2 of 12
+        RESULT {"member": "Harbor Children's and Adults", "rows": 700, "drivers": [{"feature": "prior_admissions_12m", "co...
+
+step 3  PLAN   compare_driver_signs(feature="lives_alone")
+        POLICY allowed: on allow list; call 3 of 12
+        RESULT {"feature": "lives_alone", "min_age": null, "per_member": [{"member": "Lakeshore General", "rows": 2600, "c...
+
+step 4  PLAN   federation_benefit(member="Harbor Children's and Adults")
+        POLICY allowed: on allow list; call 4 of 12
+        RESULT {"member": "Harbor Children's and Adults", "rows": 700, "neutral_eval_rows": 400, "accuracy": {"shared": 0....
+
+FINAL
+------------------------------------------------------------------------------
+Harbor Children's and Adults rate 0.39 vs Lakeshore General 0.364; largest feature difference discharged_to_facility (-0.07 sd). A rate gap with small feature differences points to a base-rate (label) difference; large feature differences point to a different population. Drivers at Harbor Children's and Adults: prior_admissions_12m (+0.24), comorbidity_index (+0.22), length_of_stay_days (+0.14). lives_alone vs readmission: Lakeshore General +0.107, St. Brigid +0.114, Riverbend +0.045, Pinecrest Rural +0.271, Harbor Children's and Adults -0.042. Against the majority (+): Harbor Children's and Adults. At Harbor Children's and Adults: shared model 0.7025, own local model 0.7075 (own model better by 0.005), shared fine-tuned locally 0.7225; calibration gap +0.017.
+
+audit: events for task 1f55ed42 appended to artifacts/agent_audit_log.jsonl

@@ -30,6 +30,8 @@ def precheck(policy):
             problems.append(f"{t} is forbidden for any agent but appears in allowed_tools")
     if policy["max_tool_calls_per_task"] < 1:
         problems.append("max_tool_calls_per_task must be at least 1")
+    if policy.get("min_cell_size", 10) < 5:
+        problems.append("min_cell_size below 5: a rate over that few rows discloses individual outcomes")
     rl = set(policy["data_scope"]["record_level_members"])
     if not rl <= set(policy["data_scope"]["aggregate_members"]):
         problems.append("record_level_members must be a subset of aggregate_members")

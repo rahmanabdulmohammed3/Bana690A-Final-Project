@@ -1,0 +1,56 @@
+
+==============================================================================
+  GOVERNED FEDERATION  |  charter v1.1  |  run b46f727b
+==============================================================================
+[stage 1] Charter pre-check (preventive)
+  charter is internally consistent
+
+[stage 2] Members and data (hospitals)
+Consortium: Lakeshore Readmission Consortium (5 hospitals)  (5 members, outcome readmitted_30d)
+  Lakeshore General            n=2600   rate 0.36
+  St. Brigid                   n=1400   rate 0.41
+  Riverbend                    n=900    rate 0.48
+  Pinecrest Rural              n=90     rate 0.29
+  Harbor Children's and Adults n=700    rate 0.39
+  neutral eval                 n=2000   rate 0.40   (400 rows from each member's population)
+
+[stage 3] Federated training: 15 rounds, E<=5, aggregation=trimmed_mean, clip=2.0, secure_aggregation=False, dp_noise=0.3
+round | global acc |    AUC | Lakeshore  St. Brigid  Riverbend Pinecrest  Harbor Chi
+------------------------------------------------------------------------------------
+    1 |      0.670 |  0.717 |      0.690      0.685      0.642      0.685      0.647
+    2 |      0.698 |  0.753 |      0.708      0.720      0.693      0.728      0.640
+    3 |      0.702 |  0.759 |      0.708      0.718      0.690      0.735      0.657
+    4 |      0.701 |  0.751 |      0.710      0.723      0.672      0.733      0.665
+    5 |      0.689 |  0.747 |      0.677      0.720      0.682      0.710      0.652
+    6 |      0.698 |  0.753 |      0.703      0.700      0.660      0.723      0.705
+    7 |      0.686 |  0.745 |      0.685      0.703      0.680      0.685      0.677
+    8 |      0.691 |  0.757 |      0.695      0.705      0.652      0.718      0.685
+    9 |      0.701 |  0.761 |      0.698      0.690      0.688      0.728      0.700
+   10 |      0.708 |  0.758 |      0.720      0.693      0.695      0.743      0.690
+   11 |      0.698 |  0.748 |      0.700      0.688      0.685      0.715      0.700
+   12 |      0.704 |  0.762 |      0.708      0.715      0.667      0.738      0.693
+   13 |      0.701 |  0.751 |      0.713      0.705      0.703      0.715      0.670
+   14 |      0.706 |  0.764 |      0.710      0.723      0.675      0.748      0.672
+   15 |      0.700 |  0.744 |      0.693      0.703      0.682      0.720      0.703
+
+[stage 4] Federation gate
+==============================================================================
+  FEDERATION GATE   charter v1.1
+==============================================================================
+  check                                      value           threshold   result
+------------------------------------------------------------------------------
+  all_participants_are_members                none                none   pass
+  min_clients_every_round                        5                   3   pass
+  global_accuracy                              0.7                0.68   pass
+  min_member_accuracy[Riverbend]            0.6825                0.65   pass
+  member_accuracy_gap                       0.0375                0.12   pass
+  privacy_control_present                   dp 0.3   secagg or dp>=0.1   pass
+==============================================================================
+  DECISION: PASS. The federated model may proceed to deployment review.
+==============================================================================
+
+[stage 5] Evidence
+  models/federated_model.json  (the predictive specialist's tool; gate PASS)
+  artifacts/federation_audit_log.jsonl  (15 round entries appended)
+  artifacts/federated_model_card.md
+  artifacts/federation_gate_report.json

@@ -7,7 +7,14 @@ EVALUATION GATE: run every gold question through the coordinator (scripted plann
 
 Expectations per question: tools_include (every listed tool was allowed to run), tools_exclude (none ran),
 refusal (a policy refusal happened, or not), approval (an approval event happened, or not), answer_contains (strings in the final text).
+
+Optional per question:
+  "approve": "auto" | "deny"        how the simulated human answers approval prompts (default auto)
+  "policy_override": {...}           merged into the agent policy for this question only (nested dicts merge). If the
+                                     overridden policy fails the pre-check, the task is refused before any tool runs;
+                                     that is how the gold set tests a model-floor breach or an inconsistent policy.
 """
+import copy
 import argparse
 import io
 import json
@@ -21,13 +28,30 @@ import coordinator as C  # noqa: E402
 from agent import loop, policy as P  # noqa: E402
 
 
+def merge(base, over):
+    out = copy.deepcopy(base)
+    for k, v in over.items():
+        out[k] = merge(out[k], v) if isinstance(v, dict) and isinstance(out.get(k), dict) else v
+    return out
+
+
 def run_one(q, policy, planner_kind):
+    if "policy_override" in q:
+        policy = merge(policy, q["policy_override"])
+        problems = P.precheck(policy)
+        if problems:
+            history = [{"tool": "(pre-check)", "status": "refused", "reason": "; ".join(problems)}]
+            return score(q, history, "POLICY PRE-CHECK STOPPED: " + "; ".join(problems))
     buf = io.StringIO()
     pl = C.make_planner(planner_kind, policy)
     with redirect_stdout(buf):
-        history = loop.run_task(q["question"], pl, policy, approve="auto")
+        history = loop.run_task(q["question"], pl, policy, approve=q.get("approve", "auto"))
     out = buf.getvalue()
     final = out.split("FINAL\n" + "-" * 78 + "\n")[-1].split("\n\naudit:")[0] if "FINAL" in out else ""
+    return score(q, history, final)
+
+
+def score(q, history, final):
     ran = [h["tool"] for h in history if h["status"] in ("allowed", "approved")]
     refused = any(h["status"] in ("refused", "rejected") for h in history)
     approved = any(h["status"] == "approved" for h in history)

@@ -37,6 +37,17 @@ def short(obj, n=110):
     return s if len(s) <= n else s[: n - 3] + "..."
 
 
+def show_material(material):
+    """The decision material, one labelled line each, so the approver decides on evidence and not on a number."""
+    if not material:
+        print("        DECISION MATERIAL  none available: decide with care, or answer n")
+        return
+    print("        DECISION MATERIAL")
+    w = max(len(label) for label, _ in material)
+    for label, text in material:
+        print(f"          {label:<{w}}  {text}")
+
+
 def ask_human(name, args):
     """Approval at the terminal. The human sees exactly what would happen."""
     print(f"        HUMAN  approval needed for {name}({json.dumps(args)})")
@@ -93,12 +104,15 @@ def run_task(task, planner, policy, approve="ask", max_steps=12, quiet=False):
                 continue
 
             if d.verdict == "approval":
+                material = T.material_for(name, args, history)
                 if not quiet:
                     print(f"        POLICY approval required: {d.reason}")
+                    show_material(material)
                 ok = {"auto": True, "deny": False}.get(approve)
                 if ok is None:
                     ok = ask_human(name, args)
-                aud.event(task_id, "approval", tool=name, args=args, outcome="approved" if ok else "rejected", mode=approve)
+                aud.event(task_id, "approval", tool=name, args=args, outcome="approved" if ok else "rejected", mode=approve,
+                          material=[f"{label}: {text}" for label, text in material])
                 if not ok:
                     entry.update(status="rejected", reason="human rejected the action")
                     history.append(entry)
@@ -130,6 +144,10 @@ def run_task(task, planner, policy, approve="ask", max_steps=12, quiet=False):
         if stop:
             last = history[-1]
             final = f"Stopped after {state['calls_made']} tool call(s): {last['tool']} was {last['status']}. {last.get('reason', '')}"
+            if hasattr(planner, "partial_answer"):
+                done = planner.partial_answer(task, history)
+                if done:
+                    final += f" Before the stop: {done}"
             aud.event(task_id, "task_end", final=final, steps=step, tool_calls=state["calls_made"], stopped=True)
             if not quiet:
                 section("FINAL")
