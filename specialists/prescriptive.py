@@ -54,6 +54,30 @@ def team_rule(p, band, r):
     return (PHARM, [], reasons + extra) if poly else (None, [], reasons)
 
 
+@T.tool("action_workload", "How many patients of the home member each action would go to under the team rule, for one month or "
+        "the whole year: calls and home visits (each needs a clinician's approval), pharmacist flags (logged), no action. "
+        "Counts only; no record ids. Record-level computation, so home member only.",
+        T.obj_schema({"member": ("string", "member name"), "month": ("integer", "1 to 12, optional")}, required=["member"]), kind="analyze")
+def action_workload(member, month=None):
+    from collections import Counter
+    c = D.member(member)
+    m = M.load_model()
+    counts, bands = Counter(), Counter()
+    rows = [r for r in c.rows if month is None or int(r["month"]) == int(month)]
+    for r in rows:
+        p = M.score(r, m)
+        b = M.band(p, m["threshold_high_risk"])        # band from the unrounded probability, as predict_record does
+        bands[b] += 1
+        primary, also, _ = team_rule(round(p, 3), b, r)
+        counts[primary or "no action"] += 1
+        for a in also:
+            counts[a] += 1
+    gated = {a["name"] for a in _actions() if a["kind"] == "approval"}
+    return {"member": member, "month": month, "discharges": len(rows), "bands": dict(bands), "rule": RULE_VERSION,
+            "actions": dict(counts), "need_clinician_approval": sum(n for a, n in counts.items() if a in gated),
+            "logged_without_approval": sum(n for a, n in counts.items() if a not in gated and a != "no action")}
+
+
 @T.tool("recommend_action", "Recommend the next step for one record of the home member, using the team's rule: risk band, "
         "who already owns follow-up (facility, scheduled appointment), living alone with low mobility, and medication count. "
         "Does not act; returns the primary action, any secondary logged action, and the reasons.",

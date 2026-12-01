@@ -144,6 +144,10 @@ def run_task(task, planner, policy, approve="ask", max_steps=12, quiet=False):
         if stop:
             last = history[-1]
             final = f"Stopped after {state['calls_made']} tool call(s): {last['tool']} was {last['status']}. {last.get('reason', '')}"
+            if hasattr(planner, "partial_answer"):
+                done = planner.partial_answer(task, history)
+                if done:
+                    final += f" Before the stop: {done}"
             aud.event(task_id, "task_end", final=final, steps=step, tool_calls=state["calls_made"], stopped=True)
             if not quiet:
                 section("FINAL")

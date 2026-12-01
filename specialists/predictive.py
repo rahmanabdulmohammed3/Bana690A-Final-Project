@@ -48,3 +48,28 @@ def rank_records_by_risk(member, top_k=5, month=None):
     return {"member": member, "month": month, "considered": len(idx),
             "records": [{"record_id": c.ids[i], "probability": round(float(probs[i]), 3), "band": M.band(float(probs[i]), m["threshold_high_risk"])} for i in top],
             "high_risk_share": round(float((probs[idx] >= m["threshold_high_risk"]).mean()), 3) if idx else None}
+
+
+@T.tool("federation_benefit", "Does the shared model serve this member? Accuracy on the member's slice of the neutral evaluation set "
+        "for the shared federated model, the member's own local-only model, and the shared model fine-tuned locally for 3 epochs; "
+        "plus calibration (mean predicted risk against the actual rate). Aggregate only.",
+        T.obj_schema({"member": ("string", "member name")}), kind="analyze")
+def federation_benefit(member):
+    from fl import federation as F, model as FM
+    w = D.world()
+    k = [c.name for c in w.clients].index(member)
+    c = w.clients[k]
+    Xt, yt = w.test_for(k)
+    m = _m()
+    shared = np.array(m["weights"] + [m["bias"]])
+    local = F.local_only(w)[member]                      # trained on this member's own rows only
+    tuned = FM.local_train(shared, c.X_train, c.y_train, epochs=3, batch_size=64, lr=0.1, rng=np.random.default_rng(690))
+    acc = {name: round(FM.accuracy(th, Xt, yt), 4) for name, th in (("shared", shared), ("local_only", local), ("shared_fine_tuned_3_epochs", tuned))}
+    pred = float(FM.predict_proba(shared, Xt).mean())
+    return {"member": member, "rows": c.n, "neutral_eval_rows": int(len(yt)), "accuracy": acc,
+            "shared_minus_local": round(acc["shared"] - acc["local_only"], 4),
+            "calibration": {"mean_predicted": round(pred, 3), "actual_rate": round(float(yt.mean()), 3),
+                            "gap": round(pred - float(yt.mean()), 3)},
+            "model": m["model_name"], "charter": m["charter"],
+            "reading": "shared_minus_local > 0 means joining the federation helps this member. A gap above 0 means the shared model "
+                       "over-predicts here. One neutral-eval slice of 400 rows has an accuracy standard error of about 0.023."}

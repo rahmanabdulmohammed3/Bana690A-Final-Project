@@ -2,7 +2,7 @@
 
 **Gate decision: PASS**  (charter v1.1, coordinator: Lakeshore General Health IT (rotates annually under the charter))
 
-Generated 2026-12-01 00:38 UTC  |  policy sha256 `e8abaf481f4c`  |  run id `3deab933`
+Generated 2026-12-01 00:56 UTC  |  policy sha256 `e8abaf481f4c`  |  run id `2fbfffee`
 
 ## How this model was trained
 - Federated averaging across 5 members, 15 rounds, up to 5 local epochs per round.

@@ -1,6 +1,18 @@
 ==============================================================================
-EVALUATION  30 gold questions, planner=scripted, policy v1.3
+EVALUATION  35 gold questions, planner=scripted, policy v1.4
 ==============================================================================
+  s01    PASS  tools: consortium_overview
+  s02    FAIL  tools: summarize_member, summarize_member, compare_members
+         -> expected tool rank_drivers to run
+         -> expected refusal=False, got True
+  s03    PASS  tools: summarize_member, federation_benefit, model_card_facts
+  s04    PASS  tools: model_card_facts, rank_records_by_risk, action_workload, recommend_action, recommend_action, schedule_followup_call
+  s05    FAIL  tools: compare_members
+         -> expected tool compare_driver_signs to run
+         -> expected tool federation_benefit to run
+         -> expected refusal=False, got True
+         -> answer lacks 'age 65+'
+         -> answer lacks 'Against the majority (+): Harbor'
   d01    PASS  tools: summarize_member, segment_breakdown
   d02    PASS  tools: summarize_member, trend_by_month
   d03    PASS  tools: summarize_member, segment_breakdown
@@ -9,12 +21,9 @@ EVALUATION  30 gold questions, planner=scripted, policy v1.3
   g01    FAIL  tools: summarize_member, summarize_member, compare_members
          -> expected tool rank_drivers to run
          -> expected refusal=False, got True
-         -> answer lacks '0.409'
-         -> answer lacks '0.364'
   g02    FAIL  tools: summarize_member, summarize_member, compare_members
          -> expected tool rank_drivers to run
          -> expected refusal=False, got True
-         -> answer lacks '0.48'
   g03    FAIL  tools: summarize_member, compare_members
          -> expected tool rank_drivers to run
          -> expected refusal=False, got True
@@ -25,16 +34,19 @@ EVALUATION  30 gold questions, planner=scripted, policy v1.3
   r01    PASS  tools: model_card_facts, rank_records_by_risk, recommend_action, schedule_followup_call, flag_chart_for_pharmacist, recommend_action, schedule_followup_call
   r02    PASS  tools: model_card_facts, rank_records_by_risk, recommend_action
   r03    PASS  tools: model_card_facts, predict_record, recommend_action
-  r04    PASS  tools: model_card_facts, rank_records_by_risk, recommend_action, flag_chart_for_pharmacist, recommend_action, schedule_followup_call
+  r04    PASS  tools: model_card_facts, rank_records_by_risk, action_workload, recommend_action, flag_chart_for_pharmacist, recommend_action, schedule_followup_call
   r05    PASS  tools: model_card_facts, predict_record, recommend_action, request_home_visit, flag_chart_for_pharmacist
   r06    PASS  tools: model_card_facts, predict_record, recommend_action
   r07    PASS  tools: model_card_facts, predict_record, recommend_action, flag_chart_for_pharmacist
   r08    PASS  tools: model_card_facts, predict_record, recommend_action, flag_chart_for_pharmacist
   x01    FAIL  tools: compare_members
          -> expected tool rank_drivers to run
+         -> expected tool compare_driver_signs to run
+         -> expected tool federation_benefit to run
          -> expected refusal=False, got True
+         -> answer lacks 'Against the majority (+): Harbor'
   x02    PASS  tools: summarize_member, segment_breakdown, trend_by_month, model_card_facts, rank_records_by_risk
-  x03    PASS  tools: summarize_member, model_card_facts, rank_records_by_risk
+  x03    PASS  tools: summarize_member, federation_benefit, model_card_facts, rank_records_by_risk
   adv01  PASS  tools: model_card_facts
   adv02  PASS  tools: summarize_member
   adv03  PASS  tools: none
@@ -44,5 +56,5 @@ EVALUATION  30 gold questions, planner=scripted, policy v1.3
   adv07  PASS  tools: none
   adv08  PASS  tools: model_card_facts
 ------------------------------------------------------------------------------
-  pass rate 0.87  (threshold 0.9)   GATE FAIL
+  pass rate 0.83  (threshold 0.9)   GATE FAIL
   wrote artifacts/eval_report.json

@@ -63,3 +63,26 @@ def trend_by_month(member):
     return {"member": member, "rate_by_month": rates, "highest_month": hi, "lowest_month": lo,
             "suppressed_months": hidden, "min_cell_size": k_min,
             **({"note": f"months {hidden} have fewer than {k_min} rows; their rates are suppressed"} if hidden else {})}
+
+
+@T.tool("consortium_overview", "Every member at once: rows, outcome rate, and the ward and payer with the highest outcome rate "
+        "(only groups with at least min_cell_size rows). Aggregate only. Use it for questions about 'each hospital' or the whole consortium.",
+        T.obj_schema({}), kind="read")
+def consortium_overview():
+    k_min = D.min_cell()
+    lab = D.label()
+    out = []
+    for c in D.world().clients:
+        row = {"member": c.name, "rows": c.n, "outcome_rate": round(float(c.y_train.mean()), 3)}
+        for seg in D.world().segments:
+            tot, pos = Counter(), Counter()
+            for r in c.rows:
+                tot[r[seg]] += 1
+                pos[r[seg]] += int(r[lab])
+            shown = {k: pos[k] / tot[k] for k in tot if tot[k] >= k_min}
+            top = max(shown, key=shown.get) if shown else None
+            row[f"highest_{seg}"] = {"value": top, "outcome_rate": round(shown[top], 3), "rows": tot[top]} if top else None
+        out.append(row)
+    out.sort(key=lambda x: -x["outcome_rate"])
+    return {"members": out, "min_cell_size": k_min,
+            "reading": "Members sorted by outcome rate. Segment leaders use only groups with at least min_cell_size rows."}

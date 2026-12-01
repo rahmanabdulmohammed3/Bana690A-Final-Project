@@ -1,6 +1,6 @@
 # Approval design
 
-**Status: draft, Dec 1.** Policy: `governance/agent_policy.json` v1.3. Tool kinds as registered in code (`specialists/*.py`, `kind=`). Evidence: `artifacts/checkpoint/`.
+**Status: draft, Dec 1.** Policy: `governance/agent_policy.json` v1.4. Tool kinds as registered in code (`specialists/*.py`, `kind=`). Evidence: `artifacts/checkpoint/`.
 
 ## Every tool, classified
 
@@ -12,9 +12,13 @@
 | model_card_facts | report model provenance | read | No | Public facts about the model: accuracy, gate, prohibited uses. |
 | compare_members | compare two members | analyze | No | Aggregates and standardized mean differences only. |
 | rank_drivers | rank features by correlation | analyze | No | Aggregates only. |
+| consortium_overview | every member's rate and worst ward and payer | read | No | Aggregates only, and segment leaders only from groups of at least 10 rows. |
+| compare_driver_signs | one feature's correlation at every member | analyze | No | Aggregates only; a member subset under 10 rows reports nothing. |
+| federation_benefit | shared model against a member's own model | analyze | No | Accuracies and a calibration gap, no rows. It trains the member's local model on that member's own data, as the member would. |
 | predict_record | score one record | model | No, but **home member only**, at most 3 records per task | It touches an individual patient but changes nothing. Scope and budget are the control, not a person. |
 | rank_records_by_risk | rank a member's records | model | No, but **home member only** | Same. Returns ids and probabilities, never feature values. |
 | recommend_action | suggest next step (team rule v1, below) | analyze | No | Recommendation is analysis. It runs free; acting on it is gated. |
+| action_workload | count what the rule would do in a month | analyze | No, but **home member only** | Returns counts, never ids. It scores every patient, so it is on `record_level_tools`. |
 | flag_chart_for_pharmacist | flag a chart | write | No (logged) | Low stakes and reversible: a pharmacist reviews the chart anyway. Recorded in `artifacts/actions_taken.jsonl`. |
 | schedule_followup_call | book a nurse call | act | **Yes** | Uses a nurse's time and contacts a patient. A wrong call is wasted capacity and an unexplained contact. |
 | request_home_visit | send a visiting nurse | act | **Yes** | The most expensive action: a nurse leaves the hospital. |

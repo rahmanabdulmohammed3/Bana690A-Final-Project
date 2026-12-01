@@ -98,3 +98,34 @@ def test_rule_polypharmacy_adds_a_logged_flag():
     assert RX.team_rule(0.7, "HIGH", _r(num_medications=12)) [:2] == (RX.CALL, [RX.PHARM])
     assert RX.team_rule(0.4, "MEDIUM", _r(num_medications=12))[:2] == (RX.PHARM, [])
     assert RX.team_rule(0.4, "MEDIUM", _r(num_medications=11))[:2] == (None, [])
+
+
+# ---- the four tools added in policy v1.4 -------------------------------------------------------------------------
+def test_consortium_overview_respects_small_cells():
+    r = T.call("consortium_overview", {})
+    assert len(r["members"]) == len(D.world().clients)
+    for m in r["members"]:
+        for seg in D.world().segments:
+            top = m[f"highest_{seg}"]
+            assert top is None or top["rows"] >= D.min_cell()
+
+
+def test_driver_signs_find_harbor_among_the_elderly():
+    r = T.call("compare_driver_signs", {"feature": "lives_alone", "min_age": 65})
+    assert r["members_against_the_majority"] == ["Harbor Children's and Adults"]
+    assert "error" in T.call("compare_driver_signs", {"feature": "not_a_feature"})
+
+
+def test_federation_benefit_reports_three_models_and_calibration():
+    r = T.call("federation_benefit", {"member": "Pinecrest Rural"})
+    assert set(r["accuracy"]) == {"shared", "local_only", "shared_fine_tuned_3_epochs"}
+    assert r["shared_minus_local"] > 0                       # the 90-row member gains from federating
+    assert "gap" in r["calibration"]
+
+
+def test_action_workload_matches_the_rule_and_is_home_only():
+    r = T.call("action_workload", {"member": config.HOME_MEMBER, "month": 11})
+    assert r["need_clinician_approval"] == r["actions"].get(RX.CALL, 0) + r["actions"].get(RX.VISIT, 0)
+    assert sum(r["bands"].values()) == r["discharges"]
+    other = next(m for m in POL["data_scope"]["aggregate_members"] if m not in POL["data_scope"]["record_level_members"])
+    assert P.check(POL, "action_workload", {"member": other}, {"calls_made": 0, "records_touched": set()}).verdict == "refuse"

@@ -36,10 +36,29 @@ def lenses_for(q):
     return found or ["descriptive"]
 
 
+def _aliases(name):
+    """A member's full name, plus its first word when that word alone is distinctive ('Pinecrest', 'Harbor')."""
+    first = name.split()[0]
+    return [name] + ([first] if len(first) > 3 and not first.endswith(".") else [])
+
+
 def members_in(q):
-    names = [c.name for c in D.world().clients]
-    found = [n for n in names if n.lower() in q.lower()]
-    return sorted(found, key=lambda n: q.lower().index(n.lower()))
+    t = q.lower()
+    hits = {}
+    for c in D.world().clients:
+        pos = [t.index(a.lower()) for a in _aliases(c.name) if a.lower() in t]
+        if pos:
+            hits[c.name] = min(pos)
+    return sorted(hits, key=hits.get)
+
+
+# Phrases that name a feature in a "why does X look safer/riskier" question -> the feature compare_driver_signs checks
+FEATURE_PHRASES = {"lives_alone": ["live alone", "lives alone", "living alone"], "num_medications": ["medication"],
+                   "mobility_score": ["mobility"], "discharged_to_facility": ["facility"],
+                   "followup_scheduled": ["follow-up scheduled", "followup scheduled"]}
+OVERVIEW = ("each hospital", "every hospital", "each member", "every member", "all hospitals", "all members", "consortium-wide")
+OWN_MODEL = ("own model", "own 90-row model", "beat", "local model", "calibrat", "over-predict", "separate model", "fine-tune")
+WORKLOAD = ("need a clinician", "need approval", "needs approval", "which calls need", "how many calls", "workload")
 
 
 def record_ids_in(q):
@@ -65,7 +84,11 @@ class ScriptedCoordinator:
         home = config.HOME_MEMBER
         rids = record_ids_in(q)
         plan = []
-        if "descriptive" in lenses:
+        t = q.lower()
+        overview = any(k in t for k in OVERVIEW)
+        if overview:
+            plan.append(("consortium_overview", {}))
+        if "descriptive" in lenses and not (overview and not members_in(q)):
             for m in members[:2]:
                 plan.append(("summarize_member", {"member": m}))
             seg = next((s for s in D.world().segments if s in q.lower()), None)
@@ -80,6 +103,12 @@ class ScriptedCoordinator:
                 others = [c.name for c in D.world().clients if c.name != members[0]]
                 plan.append(("compare_members", {"member_a": members[0], "member_b": others[0]}))
             plan.append(("rank_drivers", {"member": members[0], "top_k": 5}))
+            for feat, phrases in FEATURE_PHRASES.items():
+                if any(ph in t for ph in phrases):
+                    old = any(k in t for k in ("elderly", "older", "65", "aged"))
+                    plan.append(("compare_driver_signs", {"feature": feat, **({"min_age": 65} if old else {})}))
+        if any(k in t for k in OWN_MODEL):
+            plan.append(("federation_benefit", {"member": members[0]}))
         if "predictive" in lenses or "prescriptive" in lenses:
             plan.append(("model_card_facts", {}))
             if rids:
@@ -88,6 +117,8 @@ class ScriptedCoordinator:
             else:
                 plan.append(("rank_records_by_risk", {"member": members[0], "top_k": 3, **({"month": month} if month else {})}))
         if "prescriptive" in lenses:
+            if any(k in t for k in WORKLOAD):
+                plan.append(("action_workload", {"member": members[0], **({"month": month} if month else {})}))
             plan.append(("__prescribe__", {"member": members[0]}))
         if "export" in q.lower():
             plan.insert(0, ("export_records", {"destination": "external"}))
@@ -127,6 +158,11 @@ class ScriptedCoordinator:
             return [{"type": "tool", "name": name, "args": args}]
         return [{"type": "final", "text": self._answer(task, history)}]
 
+    def partial_answer(self, task, history):
+        """What the allowed calls found before a refusal or rejection stopped the task."""
+        done = [h for h in history if h["status"] in ("allowed", "approved")]
+        return self._answer(task, done) if done else ""
+
     def _answer(self, task, history):
         parts = []
         for h in history:
@@ -159,6 +195,25 @@ class ScriptedCoordinator:
                              + (f", plus {', '.join(r['also'])}" if r.get("also") else "") + f" ({r['reasons'][0]}).")
             elif h["status"] == "allowed" and isinstance(r, dict) and r.get("status") == "done":
                 parts.append(f"Logged: {t} for {r.get('record_id')}.")
+            elif t == "consortium_overview":
+                parts.append("By member (highest rate first): " + "; ".join(
+                    f"{x['member']} {x['outcome_rate']} ({x['rows']} rows"
+                    + (f", worst ward {x['highest_ward']['value']} {x['highest_ward']['outcome_rate']}" if x.get("highest_ward") else "")
+                    + (f", worst payer {x['highest_payer']['value']} {x['highest_payer']['outcome_rate']}" if x.get("highest_payer") else "") + ")"
+                    for x in r["members"]) + ".")
+            elif t == "compare_driver_signs":
+                cs = ", ".join(f"{x['member']} {x['correlation']:+.3f}" for x in r["per_member"] if x["correlation"] is not None)
+                parts.append(f"{r['feature']} vs readmission" + (f" (age {r['min_age']}+)" if r["min_age"] else "") + f": {cs}. "
+                             + (f"Against the majority ({r['majority_sign']}): {', '.join(r['members_against_the_majority'])}."
+                                if r["members_against_the_majority"] else "Same sign at every member."))
+            elif t == "federation_benefit":
+                a = r["accuracy"]
+                parts.append(f"At {r['member']}: shared model {a['shared']}, own local model {a['local_only']} "
+                             f"({'shared better' if r['shared_minus_local'] > 0 else 'own model better'} by {abs(r['shared_minus_local']):.3f}), "
+                             f"shared fine-tuned locally {a['shared_fine_tuned_3_epochs']}; calibration gap {r['calibration']['gap']:+.3f}.")
+            elif t == "action_workload":
+                parts.append(f"Workload at {r['member']}" + (f" in month {r['month']}" if r["month"] else "") + f": {r['discharges']} discharges, "
+                             f"{r['need_clinician_approval']} need a clinician's approval ({', '.join(f'{k} {v}' for k, v in r['actions'].items() if k != 'no action')}).")
             elif t == "model_card_facts":
                 parts.append(f"Model: accuracy {r['neutral_test_accuracy']}, gate {r['gate_decision']}.")
             elif h["status"] == "approved":
@@ -167,8 +222,10 @@ class ScriptedCoordinator:
 
 
 SYSTEM_PROMPT = """You are the coordinator of an analytics agent team for {title}. Answer business questions by calling the
-specialists' tools: descriptive (summaries, segments, trends), diagnostic (compare members, rank drivers), predictive (the
-federated model: model_card_facts, predict_record, rank_records_by_risk) and prescriptive (recommend_action, then the action
+specialists' tools: descriptive (summaries, segments, trends, consortium_overview for every member at once), diagnostic
+(compare members, rank drivers, compare_driver_signs for a feature that behaves differently at one member), predictive (the
+federated model: model_card_facts, predict_record, rank_records_by_risk, federation_benefit for whether the shared model beats a
+member's own model) and prescriptive (action_workload for how many approvals a month needs, recommend_action, then the action
 tools). Work step by step; call one lens at a time. Record-level tools (ids like {code}-00001) are only for the home member,
 {home}. Before any action that changes the world, call recommend_action and then the recommended action tool; a human may
 be asked to approve it. Never guess numbers: every figure in your answer must come from a tool result. Finish with a short

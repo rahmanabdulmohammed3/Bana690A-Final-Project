@@ -1,6 +1,6 @@
 {
   "policy_name": "Lakeshore Consortium Analytics Agent Policy",
-  "policy_version": "1.3",
+  "policy_version": "1.4",
   "system": "Lakeshore consortium analytics agent team",
   "owner": "BANA 690A team: Abdul Rahman Mohammed, Sharon Das, Myong Pak",
   "approved_by": "Team governance and CI owner (TEAM TO NAME before Dec 7)",
@@ -24,6 +24,11 @@
       "version": "1.3",
       "date": "2026-12-01",
       "change": "Team recommendation rule v1 replaces the template rule (specialists/prescriptive.py team_rule; docs/approval_design.md). No list changed: the same tools are allowed, gated and forbidden. Version bumped because the rule decides which gated actions are proposed: approval prompts over all Lakeshore discharges fall from 672 to 274 (artifacts/experiments/results.md, E8)."
+    },
+    {
+      "version": "1.4",
+      "date": "2026-12-01",
+      "change": "Four tools added to the allow list, one per lens: consortium_overview (read), compare_driver_signs (analyze), federation_benefit (analyze), action_workload (analyze; record_level_tools, so home member only, because it scores every patient even though it returns counts). None changes the world; nothing added to approval_required or forbidden."
     }
   ],
   "purpose": "Answer descriptive, diagnostic, predictive and prescriptive questions about 30-day readmission across the consortium, and arrange follow-up resources for high-risk discharges at the home member. Decision support only.",
@@ -39,7 +44,11 @@
     "recommend_action",
     "flag_chart_for_pharmacist",
     "schedule_followup_call",
-    "request_home_visit"
+    "request_home_visit",
+    "consortium_overview",
+    "compare_driver_signs",
+    "federation_benefit",
+    "action_workload"
   ],
   "approval_required": [
     "schedule_followup_call",
@@ -55,7 +64,8 @@
     "recommend_action",
     "flag_chart_for_pharmacist",
     "schedule_followup_call",
-    "request_home_visit"
+    "request_home_visit",
+    "action_workload"
   ],
   "max_tool_calls_per_task": 12,
   "max_records_per_task": 3,

@@ -1,7 +1,7 @@
 ==============================================================================
-TASK 8447f76c: Why is St. Brigid's readmission rate higher than Lakeshore General's at the same age and comorbidity?
+TASK bab3baa5: Why is St. Brigid's readmission rate higher than Lakeshore General's at the same age and comorbidity?
 ==============================================================================
-planner: scripted    policy: Lakeshore Consortium Analytics Agent Policy v1.3    approval mode: ask
+planner: scripted    policy: Lakeshore Consortium Analytics Agent Policy v1.4    approval mode: ask
 
 step 1  PLAN   summarize_member(member="St. Brigid")
         POLICY allowed: on allow list; call 1 of 12
@@ -23,4 +23,4 @@ FINAL
 ------------------------------------------------------------------------------
 St. Brigid: 1400 rows, outcome rate 0.409. Lakeshore General: 2600 rows, outcome rate 0.364. St. Brigid rate 0.409 vs Lakeshore General 0.364; largest feature difference comorbidity_index (-0.08 sd). A rate gap with small feature differences points to a base-rate (label) difference; large feature differences point to a different population. Drivers at St. Brigid: prior_admissions_12m (+0.23), comorbidity_index (+0.23), er_visits_6m (+0.15).
 
-audit: events for task 8447f76c appended to artifacts/agent_audit_log.jsonl
+audit: events for task bab3baa5 appended to artifacts/agent_audit_log.jsonl
