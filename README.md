@@ -54,7 +54,7 @@ Video: *link to be added*.
 | Checkpoint evidence (traces, audit log, eval reports) | `bash experiments/checkpoint_runs.sh` → `artifacts/checkpoint/` |
 | Demo traces | `bash experiments/demo_runs.sh` → `artifacts/demo/` |
 | Model card, agent card, risk register, privacy analysis, approval design, deployment and monitoring plan | `docs/model_card.md`, `docs/agent_card.md`, `docs/risk_register.md`, `docs/privacy_analysis.md`, `docs/approval_design.md`, `docs/deployment_monitoring_plan.md` |
-| Final report, contribution statements | `docs/final_report.md`, `docs/contributions.md` (*to be written*) |
+| Final report, contribution statements | `docs/final_report.md`, `docs/contributions.md` (drafts; team sections marked *[TEAM]*) |
 
 ## Evaluation gate threshold
 
