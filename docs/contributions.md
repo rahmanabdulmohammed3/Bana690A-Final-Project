@@ -4,7 +4,7 @@ One paragraph per person, read next to `git log --author="<name>"`. **Status: dr
 
 **State of the history on Dec 1** (`git log --format='%an' | sort | uniq -c`):
 - Abdul Rahman Mohammed: 1 commit (the initial commit from the template).
-- Claude (AI assistant): 16 commits, including the one that adds this draft.
+- Claude (AI assistant): 13 commits as of this draft, including the one that adds it. Re-run the command before submission.
 - Sharon Das, Myong Pak: no commits yet.
 
 Every member should commit their own work under their own name before submission. The individual grade reads this history.
