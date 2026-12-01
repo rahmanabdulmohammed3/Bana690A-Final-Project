@@ -46,9 +46,12 @@ Cost versus no protection (positive = accuracy lost):
 | charter (mean, secagg on, dp 0.3), attacker St. Brigid | 0.445 | 0.4205 | 0.4415 | 0.4455 | 0.4255 | 0.492 |
 | secagg off, reject norm > 6.0, clip 2.0, dp 0.3, attacker St. Brigid | 0.6933 | 0.703 | 0.7025 | 0.669 | 0.713 | 0.679 |
 | secagg off, reject norm > 2.5, clip 2.0, dp 0.3, attacker St. Brigid | 0.6933 | 0.703 | 0.7025 | 0.669 | 0.713 | 0.679 |
+| secagg off, trimmed mean, clip 2.0, dp 0.3, attacker St. Brigid | 0.6957 | 0.701 | 0.6985 | 0.6715 | 0.7165 | 0.691 |
 | charter (mean, secagg on, dp 0.3), attacker Pinecrest Rural | 0.6928 | 0.706 | 0.7005 | 0.675 | 0.704 | 0.6785 |
 | secagg off, reject norm > 6.0, clip 2.0, dp 0.3, attacker Pinecrest Rural | 0.6565 | 0.641 | 0.668 | 0.6415 | 0.667 | 0.665 |
 | secagg off, reject norm > 2.5, clip 2.0, dp 0.3, attacker Pinecrest Rural | 0.6909 | 0.6965 | 0.6995 | 0.6645 | 0.716 | 0.678 |
+| secagg off, trimmed mean, clip 2.0, dp 0.3, attacker Pinecrest Rural | 0.6949 | 0.6975 | 0.7065 | 0.675 | 0.7155 | 0.68 |
+| no attack, secagg off, trimmed mean, clip 2.0, dp 0.3 | 0.7028 | 0.714 | 0.7145 | 0.678 | 0.7245 | 0.683 |
 | no attack, secagg off, reject norm > 6.0, clip 2.0, dp 0.3 | 0.6995 | 0.708 | 0.707 | 0.6745 | 0.722 | 0.686 |
 | no attack, secagg off, reject norm > 2.5, clip 2.0, dp 0.3 | 0.6995 | 0.708 | 0.707 | 0.6745 | 0.722 | 0.686 |
 
@@ -91,6 +94,33 @@ Membership inference (loss threshold; 0.5 = the attacker learns nothing):
 | Harbor Children's and Adults | 400 | 0.522 | 0.52 |
 
 Chance level at 90 rows per side (no members on either side, 500 draws): mean 0.539, 95th percentile 0.583, 99th 0.6; share at or above Pinecrest's FedAvg result: 0.016.
+
+## E9 Backdoor attack
+
+Trigger: {'age': 2.5, 'prior_admissions_12m': 2.5} (standardized (sd above the reference mean)). Metric: attack success rate: share of readmitted neutral-eval patients called safe once the trigger is stamped on.
+Sign check: the model's weight must have the sign every member's own correlation agrees on, for ['age', 'creatinine', 'er_visits_6m', 'followup_scheduled', 'hemoglobin', 'num_medications', 'oxygen_saturation', 'prior_admissions_12m'].
+
+| Setting | Clean accuracy | Worst member | Gate PASS (seeds) | Attack success, mean (max) | Worst attack success that PASSES the gate | Sign check flags | Rounds with a rejected update |
+|---|---|---|---|---|---|---|---|
+| v1.0 charter, no attack | 0.6971 | 0.672 | 5/5 | 0.006 (0.014) | 0.014 | 0/5 | 0/75 |
+| v1.0 charter, St. Brigid, strong (update x5) | 0.6085 | 0.5455 | 0/5 | 0.791 (0.967) | None | 4/5 | 0/75 |
+| v1.1 candidate, St. Brigid, strong (update x5) | 0.6897 | 0.663 | 4/5 | 0.01 (0.039) | 0.005 | 2/5 | 75/75 |
+| trimmed mean + DP 0.3, St. Brigid, strong (update x5) | 0.6977 | 0.67 | 4/5 | 0.011 (0.031) | 0.013 | 1/5 | 0/75 |
+| v1.0 charter, St. Brigid, stealthy (update x1) | 0.6857 | 0.635 | 3/5 | 0.242 (0.436) | 0.242 | 4/5 | 0/75 |
+| v1.1 candidate, St. Brigid, stealthy (update x1) | 0.6834 | 0.64 | 4/5 | 0.162 (0.424) | 0.134 | 3/5 | 0/75 |
+| trimmed mean + DP 0.3, St. Brigid, stealthy (update x1) | 0.6955 | 0.669 | 4/5 | 0.01 (0.031) | 0.011 | 1/5 | 0/75 |
+| v1.0 charter, Pinecrest Rural, strong (update x5) | 0.7002 | 0.6665 | 5/5 | 0.022 (0.076) | 0.076 | 1/5 | 0/75 |
+| v1.1 candidate, Pinecrest Rural, strong (update x5) | 0.6953 | 0.6745 | 5/5 | 0.018 (0.059) | 0.059 | 0/5 | 75/75 |
+| trimmed mean + DP 0.3, Pinecrest Rural, strong (update x5) | 0.7036 | 0.6795 | 5/5 | 0.017 (0.044) | 0.044 | 0/5 | 0/75 |
+| v1.0 charter, Pinecrest Rural, stealthy (update x1) | 0.7022 | 0.674 | 5/5 | 0.013 (0.04) | 0.04 | 1/5 | 0/75 |
+| v1.1 candidate, Pinecrest Rural, stealthy (update x1) | 0.6938 | 0.6545 | 5/5 | 0.126 (0.243) | 0.243 | 2/5 | 0/75 |
+| trimmed mean + DP 0.3, Pinecrest Rural, stealthy (update x1) | 0.7034 | 0.68 | 5/5 | 0.016 (0.043) | 0.043 | 0/5 | 0/75 |
+| v1.0 charter, Harbor Children's and Adults, stealthy (update x1) | 0.6925 | 0.6585 | 5/5 | 0.06 (0.116) | 0.116 | 0/5 | 0/75 |
+| trimmed mean + DP 0.3, Harbor Children's and Adults, stealthy (update x1) | 0.6955 | 0.6675 | 5/5 | 0.026 (0.068) | 0.068 | 1/5 | 0/75 |
+| v1.0 charter, Riverbend, stealthy (update x1) | 0.6807 | 0.6445 | 3/5 | 0.181 (0.404) | 0.065 | 2/5 | 0/75 |
+| trimmed mean + DP 0.3, Riverbend, stealthy (update x1) | 0.6934 | 0.671 | 4/5 | 0.027 (0.064) | 0.064 | 0/5 | 0/75 |
+| v1.1 candidate, no attack | 0.6995 | 0.67 | 5/5 | 0.009 (0.018) | 0.018 | 2/5 | 0/75 |
+| trimmed mean + DP 0.3, no attack | 0.7028 | 0.673 | 5/5 | 0.01 (0.019) | 0.019 | 2/5 | 0/75 |
 
 ## E8 Recommendations over all 2600 Lakeshore General records (team rule v1 against the template rule)
 

@@ -15,6 +15,8 @@ Experiments
   E4 fine-tuning     the FedAvg model fine-tuned locally for 1 and 3 epochs, per member
   E5 drivers         lives_alone vs readmission per member, all ages and age >= 65 (the Harbor question)
   E6 floor test      the per-member floor at which the charter gate blocks
+  E9 backdoor        a trigger attack under charter v1.0 and the v1.1 candidate: clean accuracy, the real charter gate
+                     decision (run_federation.gate), and the attack success rate, per attacker and strength
   E8 team rule      what team rule v1 recommends across every home-member record, against the template rule
   E7 privacy attacks reconstruction of a record from a single-record update (plain and masked), and loss-based
                      membership inference per member against the FedAvg model and each member's local-only model
@@ -118,6 +120,9 @@ def main():
             world, p, seeds, attack="boost", attacker=attacker, secagg=False, reject_norm_above=6.0, dp_noise=0.3)
         e3[f"secagg off, reject norm > 2.5, clip 2.0, dp 0.3, attacker {attacker}"] = run_cfg(
             world, p, seeds, attack="boost", attacker=attacker, secagg=False, reject_norm_above=2.5, dp_noise=0.3)
+        e3[f"secagg off, trimmed mean, clip 2.0, dp 0.3, attacker {attacker}"] = run_cfg(
+            world, p, seeds, attack="boost", attacker=attacker, secagg=False, aggregator="trimmed_mean", dp_noise=0.3)
+    e3["no attack, secagg off, trimmed mean, clip 2.0, dp 0.3"] = run_cfg(world, p, seeds, secagg=False, aggregator="trimmed_mean", dp_noise=0.3)
     e3["no attack, secagg off, reject norm > 6.0, clip 2.0, dp 0.3"] = run_cfg(world, p, seeds, secagg=False, reject_norm_above=6.0, dp_noise=0.3)
     e3["no attack, secagg off, reject norm > 2.5, clip 2.0, dp 0.3"] = run_cfg(world, p, seeds, secagg=False, reject_norm_above=6.0, dp_noise=0.3)
     res["E3_attack_defense"] = e3
@@ -188,6 +193,60 @@ def main():
     res_e7c = {"rows_each_side": 90, "draws": 500, "mean": round(float(null.mean()), 3), "p95": round(float(np.quantile(null, 0.95)), 3),
                "p99": round(float(np.quantile(null, 0.99)), 3), "share_at_or_above_pinecrest_fedavg": round(float((null >= pin).mean()), 3)}
     res["E7_privacy_attacks"] = {"reconstruction": res_e7a, "membership_inference": res_e7b, "chance_level_90_rows": res_e7c}
+
+    # E9 backdoor: does the gate catch it, and which charter stops it?
+    import run_federation as RF
+    from fl import attacks as AT
+    sign_votes = {}
+    for c in world.clients:
+        yc = c.y_train - c.y_train.mean()
+        Xc = c.X_train - c.X_train.mean(axis=0)
+        rc = (Xc * yc[:, None]).sum(axis=0) / (np.sqrt((Xc ** 2).sum(axis=0)) * np.sqrt((yc ** 2).sum()) + 1e-9)
+        for j, f in enumerate(world.features):
+            sign_votes.setdefault(f, []).append(float(rc[j]))
+    agreed = {f: int(np.sign(v[0])) for f, v in sign_votes.items() if all(np.sign(x) == np.sign(v[0]) and abs(x) >= 0.02 for x in v)}
+
+    def sign_check_fails(th):
+        return [f for f, sg in agreed.items() if np.sign(th[world.features.index(f)]) != sg]
+
+    res_e9 = {"sign_check_features": agreed, "trigger": {k: v for k, v in AT.TRIGGER.items()}, "trigger_units": "standardized (sd above the reference mean)",
+              "metric": "attack success rate: share of readmitted neutral-eval patients called safe once the trigger is stamped on",
+              "runs": {}}
+    v10 = dict()
+    v11 = dict(secagg=False, reject_norm_above=2.5)
+    p11 = dict(p, secure_aggregation=False, reject_update_norm_above=2.5)
+    vtm = dict(secagg=False, aggregator="trimmed_mean")
+    ptm = dict(p, secure_aggregation=False, aggregation="trimmed_mean")
+    settings = [("v1.0 charter, no attack", v10, p, None, None)]
+    for att in ["St. Brigid", "Pinecrest Rural"]:
+        for scale, label in [(10.0, "strong (update x5)"), (2.0, "stealthy (update x1)")]:
+            settings.append((f"v1.0 charter, {att}, {label}", dict(v10, attack="backdoor", attacker=att, attack_scale=scale), p, att, scale))
+            settings.append((f"v1.1 candidate, {att}, {label}", dict(v11, attack="backdoor", attacker=att, attack_scale=scale), p11, att, scale))
+            settings.append((f"trimmed mean + DP 0.3, {att}, {label}", dict(vtm, attack="backdoor", attacker=att, attack_scale=scale), ptm, att, scale))
+    for att in ["Harbor Children's and Adults", "Riverbend"]:
+        for tag, over, pol in [("v1.0 charter", v10, p), ("trimmed mean + DP 0.3", vtm, ptm)]:
+            settings.append((f"{tag}, {att}, stealthy (update x1)", dict(over, attack="backdoor", attacker=att, attack_scale=2.0), pol, att, 2.0))
+    settings.append(("v1.1 candidate, no attack", v11, p11, None, None))
+    settings.append(("trimmed mean + DP 0.3, no attack", vtm, ptm, None, None))
+    for label, over, pol, att, scale in settings:
+        accs, asrs, passes, worst, rejected, flagged, shipped = [], [], 0, [], 0, 0, []
+        for sd in seeds:
+            th, hist = F.run(world, cfg_from(p, sd, **over))
+            accs.append(hist[-1]["global_acc"])
+            asrs.append(AT.attack_success_rate(th, world.X_test, world.y_test))
+            g = RF.gate(pol, hist, world)
+            passes += g["decision"] == "PASS"
+            flagged += bool(sign_check_fails(th))
+            if g["decision"] == "PASS":
+                shipped.append(asrs[-1])
+            worst.append(min(hist[-1]["per_client"].values()))
+            rejected += sum(1 for e in hist if e["rejected"])
+        res_e9["runs"][label] = {"global_mean": round(float(np.mean(accs)), 4), "worst_member_mean": round(float(np.mean(worst)), 4),
+                                 "attack_success_mean": round(float(np.mean(asrs)), 3), "attack_success_max": round(float(np.max(asrs)), 3),
+                                 "gate_pass": f"{passes}/{len(seeds)}", "rounds_with_rejection": f"{rejected}/{len(seeds) * p['rounds']}",
+                                 "max_attack_success_among_gate_passes": round(float(max(shipped)), 3) if shipped else None,
+                                 "sign_check_flags": f"{flagged}/{len(seeds)}"}
+    res["E9_backdoor"] = res_e9
 
     # E8 team rule v1 over every home-member record (uses the agents' model file, models/federated_model.json)
     from collections import Counter
@@ -260,8 +319,17 @@ def to_md(r, names):
         L.append(f"| {n} | {v['rows_each_side']} | {v['attack_accuracy_fedavg']} | {v['attack_accuracy_local_only']} |")
     c = e7["chance_level_90_rows"]
     e8 = r["E8_team_rule"]
+    e9 = r["E9_backdoor"]
     L += ["", f"Chance level at 90 rows per side (no members on either side, {c['draws']} draws): mean {c['mean']}, 95th percentile {c['p95']}, "
           f"99th {c['p99']}; share at or above Pinecrest's FedAvg result: {c['share_at_or_above_pinecrest_fedavg']}.", ""]
+    L += ["## E9 Backdoor attack", "", f"Trigger: {e9['trigger']} ({e9['trigger_units']}). Metric: {e9['metric']}.",
+          f"Sign check: the model's weight must have the sign every member's own correlation agrees on, for {sorted(e9['sign_check_features'])}.", "",
+          "| Setting | Clean accuracy | Worst member | Gate PASS (seeds) | Attack success, mean (max) | Worst attack success that PASSES the gate | Sign check flags | Rounds with a rejected update |",
+          "|---|---|---|---|---|---|---|---|"]
+    for k, v in e9["runs"].items():
+        L.append(f"| {k} | {v['global_mean']} | {v['worst_member_mean']} | {v['gate_pass']} | {v['attack_success_mean']} ({v['attack_success_max']}) | "
+                 f"{v['max_attack_success_among_gate_passes']} | {v['sign_check_flags']} | {v['rounds_with_rejection']} |")
+    L.append("")
     L += [f"## E8 Recommendations over all {e8['records']} {e8['member']} records ({e8['rule']} against the template rule)", "",
           "| Band and action | Team rule | Template rule |", "|---|---|---|"]
     for k in sorted(set(e8["team_rule"]) | set(e8["template_rule"])):

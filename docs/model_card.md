@@ -51,7 +51,7 @@ From `artifacts/experiments/results.md`, E1. Local only and centralized are dete
 
 Secure aggregation costs no measurable accuracy. DP at 0.3 costs 1.5 points overall and falls hardest on Pinecrest, the smallest member. DP at 1.0 would fail the 0.68 global floor. The details are in `docs/privacy_analysis.md` (still to be drafted).
 
-## Attack and defense (E3): the finding that should change the charter
+## Attack and defense (E3)
 
 A boost attack (one member sends a scaled update) under charter v1.0:
 
@@ -64,6 +64,19 @@ A boost attack (one member sends a scaled update) under charter v1.0:
 - Under v1.0 a single large member can collapse the model to 0.445, below every floor. Secure aggregation hides the bad update from the coordinator, so nothing can reject it.
 - Rejecting norms above 6.0 stops St. Brigid, whose boosted update has norm 10.2. It does **not** stop Pinecrest, whose boosted update has norm 3.0. In the plain-mode DP path (`fl/privacy.py`, `gaussian_dp`), clipped updates are averaged with **equal weight**. So the 90-row member gets one fifth of the influence, and the model drops to 0.657, below the 0.68 floor.
 - A 2.5 rejection threshold stops both attackers. It costs nothing without an attack (0.700 against 0.697 under v1.0).
+
+## Backdoor test (E9): why v1.0 is not enough
+
+A backdoor teaches the model that patients with a trigger pattern (here age and prior admissions both at +2.5 sd) are safe, while clean accuracy barely moves. The table summarizes `artifacts/experiments/results.md` E9 (5 seeds per row). "Worst shipped" is the highest attack success among runs the gate let through.
+
+| Attacker, stealthy (update not scaled) | v1.0 gate PASS | v1.0 worst shipped | Trimmed mean + DP 0.3: gate PASS | Worst shipped |
+|---|---|---|---|---|
+| St. Brigid | 3/5 | **0.242** | 4/5 | 0.011 |
+| Harbor Children's and Adults | 5/5 | 0.116 | 5/5 | 0.068 |
+| Riverbend | 3/5 | 0.065 | 4/5 | 0.064 |
+| Pinecrest Rural | 5/5 | 0.040 | 5/5 | 0.043 |
+
+The strong (scaled ×5) St. Brigid backdoor is blocked by the v1.0 gate in 5 of 5 seeds, because it drags clean accuracy to 0.609. The stealthy one is the danger, because it stays above the floors.
 
 ## Local fine-tuning (E4, seed 690, single run)
 
@@ -91,7 +104,7 @@ The question we left open in the proposal is now answered: the effect holds amon
 
 ## Decisions (charter v1.1, PROPOSED: team to confirm before committing)
 
-1. **Aggregation, from E3 (conditional).** One option is to turn secure aggregation off, set `reject_update_norm_above` to 2.5, and keep clipping at 2.0 and DP at 0.3. That trades update secrecy from the coordinator for the ability to reject a poisoned update. The gate already blocks the crude attack: 0.445 is below the 0.68 floor. So `docs/privacy_analysis.md` recommends **keeping v1.0 until the backdoor test is run**, and switching only if the gate misses a backdoor.
+1. **Aggregation, from E3 and E9.** Switch to `trimmed_mean`, turn secure aggregation off, keep clipping at 2.0 and DP at 0.3, and leave `reject_update_norm_above` null. The backdoor test (E9) showed v1.0's gate **passing a backdoored model** whose trigger calls 24.2% of readmitted patients safe. Norm rejection, the earlier candidate, did not stop it either. Trimmed mean keeps attack success at or below 0.068 for every attacker, stops the boost attack (0.696), and has the best clean accuracy (0.703 over 5 seeds; 0.700 in a full gate run). Therefore the charter trades update secrecy from the coordinator for a model that cannot be quietly backdoored by one member (`docs/privacy_analysis.md`).
 2. **Fine-tuning clause, from E4 and E5.** St. Brigid and Harbor may fine-tune the shared model locally (up to 3 epochs) for their own use. The shared model and its card stay the consortium's. Therefore any future record-level scope for Harbor requires the fine-tuned model, or dropping `lives_alone` for Harbor, not the shared one.
 3. **Per-member floor, from E1 and E6.** The worst member is Riverbend at 0.6825 (seed 690) and 0.675 (5-seed mean). The current floor of 0.62 leaves 0.06 of headroom, too loose to catch a member being served badly. Proposed `min_member_accuracy` is 0.65. Any floor above 0.6825 blocks today's model (E6).
 

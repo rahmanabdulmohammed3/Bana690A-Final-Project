@@ -1,6 +1,6 @@
 # Privacy analysis
 
-**Status: draft, Dec 1, updated for policy v1.2.** Numbers come from `artifacts/experiments/results.md` (regenerate with `python experiments/run_experiments.py`): E2 is privacy cost, E3 attacks, E7 privacy attacks. The cell counts come from the descriptive tools run on Pinecrest Rural.
+**Status: draft, Dec 1, updated for policy v1.2 and the backdoor test (E9).** Numbers come from `artifacts/experiments/results.md` (regenerate with `python experiments/run_experiments.py`): E2 is privacy cost, E3 attacks, E7 privacy attacks. The cell counts come from the descriptive tools run on Pinecrest Rural.
 
 ## What the federation protects
 
@@ -22,7 +22,7 @@ Honest limit of the simulation: everything runs in one process. The centralized 
 | **Poisoning.** A member can send a crafted update. | E3: a boost attack by St. Brigid drops the model from 0.697 to 0.445 under charter v1.0. Secure aggregation hides the update, so nothing can reject it. | Every member |
 | **Small cells in the agent's aggregates.** An "aggregate" over 3 patients is close to a record. | `trend_by_month("Pinecrest Rural")`: month 8 is 3 discharges at rate 0.0, so all 3 were not readmitted. Months 4 and 10 have 4 each, with rate 0.75 in month 10, so 3 of the 4 were readmitted. Before policy v1.2 no minimum cell size was enforced; it now is (below). | Pinecrest Rural |
 | **What the coordinator always sees.** The neutral evaluation rows, and each member's accuracy every round. | `artifacts/checkpoint/federated_model_card.md` lists per-member accuracy for all 15 rounds. | Every member |
-| **Backdoors.** A trigger pattern that flips predictions while clean accuracy barely moves. | **Not tested yet** (`--attack backdoor` exists). The gate checks accuracy, so it would not catch one. | Every member |
+| **Backdoors.** A trigger pattern that flips predictions while clean accuracy barely moves. | E9: under v1.0, a *stealthy* backdoor from St. Brigid (update not scaled up) **passes the gate in 3 of 5 seeds**. The worst one that passes calls 24.2% of readmitted patients safe once the trigger (age and prior admissions at +2.5 sd) is applied. The gate checks accuracy, not behaviour. | Every member |
 
 ## The control we implemented and its measured cost
 
@@ -39,15 +39,24 @@ Charter v1.0 uses **secure aggregation plus DP noise multiplier 0.3, with clippi
 - DP 1.0 would fail the charter's 0.68 global floor.
 - The code has no privacy accountant, so **we cannot state an epsilon**. DP 0.3 is a measured accuracy cost, not a quantified privacy guarantee.
 
-## The trade-off the charter must decide
+## The trade-off the charter must decide, after the backdoor test
 
-Charter v1.1 proposes turning secure aggregation off and rejecting update norms above 2.5 (`docs/model_card.md`, "Decisions"). It is a real trade between two of the exposures above:
+We had recommended keeping v1.0 unless the backdoor test showed the gate missing a backdoor. **It does.** E9 (`artifacts/experiments/results.md`, 5 seeds per row) compares three charters. "Worst shipped" means the highest attack success among runs the gate let through.
 
-- **For it (integrity).** Rejection stops both measured attacks: 0.693 with St. Brigid attacking, 0.691 with Pinecrest. It costs nothing without an attack (0.700).
-- **Against it (confidentiality).** The coordinator would see each member's raw update. In `fl/privacy.py` `gaussian_dp`, the coordinator adds the DP noise *after* receiving the updates. So DP protects the released model from outsiders, not the updates from the coordinator.
-- **What v1.0 already covers.** The gate blocks a collapsed model: the St. Brigid attack lands at 0.445, below the 0.68 floor. Under v1.0, a crude poisoning is therefore a denial of service (no model ships), not a bad model in use. What v1.0 cannot catch is a subtle attack that stays above the floors, such as a backdoor, which is untested.
+| Charter | Clean accuracy | Boost attack, St. Brigid (E3) | Stealthy backdoor, worst shipped | Coordinator sees updates? |
+|---|---|---|---|---|
+| v1.0: mean, secure aggregation, DP 0.3 | 0.697 | 0.445 (gate blocks) | **0.242** (St. Brigid), 0.116 (Harbor), 0.065 (Riverbend) | No |
+| Old v1.1 candidate: mean, reject norm > 2.5, DP 0.3 | 0.700 | 0.693 | **0.243** (Pinecrest), 0.134 (St. Brigid) | Yes |
+| **Proposed v1.1: trimmed mean, clip 2.0, DP 0.3** | **0.703** | 0.696 | **0.068** at most, across all four attackers | Yes |
 
-Our recommendation for the team: **keep secure aggregation on (v1.0) for now**, and rely on the gate to block crude poisoning. Run the backdoor test before Dec 7. If the gate misses it, that is the evidence to switch to v1.1. In that case Pinecrest's seat must accept the update-visibility risk explicitly, because it bears the most.
+- **Norm rejection does not stop a backdoor.** The stealthy update is below 2.5, and 0 of 75 rounds rejected anything. Norm rejection made a Pinecrest backdoor *worse* (0.126 mean against 0.013 under v1.0), because the plain-mode DP average gives each member equal weight.
+- **Trimmed mean does stop it.** With 5 members, it drops the highest and lowest value of each coordinate, so one member's push in an unusual direction is discarded. It stops the boost attack too (0.696), and its clean accuracy is the highest of the three. A full `run_federation.py` run with this charter passes the gate at 0.700; Riverbend is the worst member at 0.6825.
+- **Engine bug found and fixed.** Before Dec 1, `fl/federation.py` ignored `aggregation` whenever DP was on and secure aggregation was off: a charter saying `trimmed_mean` silently ran a plain mean. It now aggregates robustly and then adds the noise. The mean + DP path is unchanged, so E1 to E8 are unaffected.
+- **A behavioural check is not a substitute.** We tested a gate check requiring the model's weight signs to match the driver signs all five members agree on. It catches some backdoors, but it also flags **2 of 5 clean models** under the plain-mode charters (E9, "Sign check flags"). A gate that cries wolf gets ignored, so we do not propose it.
+
+**The cost is confidentiality.** Robust aggregation needs the coordinator to see each update, so secure aggregation must go (the pre-check refuses both at once). DP 0.3 is added by the coordinator, so it protects the released model, not the updates. E7 showed what a coordinator can do with an update: a single-record update gives the record back exactly.
+
+**Our recommendation now:** adopt the **proposed v1.1 (trimmed mean, clip 2.0, DP 0.3, secure aggregation off)**. Under v1.0, a backdoored model can ship, and nothing in our pipeline would notice. Under v1.1, the coordinator can see updates, and the charter can govern that: the coordinator role is named and rotates, every round is logged, and members can audit it. A risk we can see and assign is better than one we cannot detect. **Pinecrest Rural's seat must accept the update-visibility risk explicitly**, because its updates come from the fewest patients.
 
 ## Changes made (agent layer, policy v1.2)
 
@@ -61,6 +70,7 @@ Our recommendation for the team: **keep secure aggregation on (v1.0) for now**, 
 | Membership inference at the smallest member | 0.600 against chance 0.539 (E7) | Consortium steering committee, with **Pinecrest Rural's seat** voting explicitly |
 | No formal privacy guarantee (no epsilon) | DP 0.3 measured as accuracy cost only (E2) | Steering committee; to be revisited if the model is used outside the consortium |
 | Coordinator sees per-member accuracy every round | Federation audit log | All members, by joining under the charter |
-| Subtle poisoning (backdoor) | Untested | **Not accepted yet.** Test before Dec 7 |
+| Subtle poisoning (backdoor) | v1.0: shipped with up to 0.242 attack success (E9). Proposed v1.1: at most 0.068 | Steering committee, once v1.1 is adopted. Under v1.0 it is **not acceptable** |
+| Coordinator sees each member's update (proposed v1.1) | Exact reconstruction possible for a single-record update (E7). Real updates average 5 epochs over at least 90 rows | Steering committee, with **Pinecrest Rural's seat** voting explicitly |
 
-The charter names the steering committee as approver, with one seat per member plus one patient representative (`governance/federation_policy.json`, `approved_by`). The team's governance owner is accountable for bringing these four rows to that committee.
+The charter names the steering committee as approver, with one seat per member plus one patient representative (`governance/federation_policy.json`, `approved_by`). The team's governance owner is accountable for bringing these rows to that committee.

@@ -54,6 +54,7 @@ The thresholds are set for a pilot. Our checkpoint baseline is 7 tasks with 2 re
 - [x] Minimum cell size in the descriptive tools (policy v1.2, `docs/privacy_analysis.md`)
 - [x] Our own recommendation rule in place of the template's (team rule v1, `docs/approval_design.md`)
 - [ ] Charge nurse lead reviews the six rule branches and thresholds
-- [ ] Backdoor test run, with a decision on charter v1.0 or v1.1
+- [x] Backdoor test run (E9): v1.0's gate lets a stealthy backdoor ship; trimmed mean stops it
+- [ ] Team and steering committee decide on the proposed charter v1.1 (trimmed mean, secure aggregation off)
 - [ ] Governance owner named in `agent_policy.json` `approved_by`
 - [ ] Red and green CI runs recorded for the seeded regression
