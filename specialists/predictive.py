@@ -48,3 +48,45 @@ def rank_records_by_risk(member, top_k=5, month=None):
     return {"member": member, "month": month, "considered": len(idx),
             "records": [{"record_id": c.ids[i], "probability": round(float(probs[i]), 3), "band": M.band(float(probs[i]), m["threshold_high_risk"])} for i in top],
             "high_risk_share": round(float((probs[idx] >= m["threshold_high_risk"]).mean()), 3) if idx else None}
+
+
+@T.tool("calibration_check", "Is the shared model calibrated for one member? Mean predicted risk versus the actual rate on that member's slice of the neutral evaluation set. Aggregate only.",
+        T.obj_schema({"member": ("string", "member name")}), kind="analyze")
+def calibration_check(member):
+    w = D.world()
+    names = [c.name for c in w.clients]
+    if member not in names:
+        return {"error": f"unknown member {member}; choose from {names}"}
+    Xt, yt = w.test_for(names.index(member))
+    m = _m()
+    probs = 1 / (1 + np.exp(-(Xt @ np.array(m["weights"]) + m["bias"])))
+    predicted, actual = float(probs.mean()), float(yt.mean())
+    accuracy = float(((probs >= m["threshold_high_risk"]) == yt).mean())
+    gap = predicted - actual
+    return {"member": member, "neutral_eval_rows": int(len(yt)), "mean_predicted_risk": round(predicted, 3),
+            "actual_rate": round(actual, 3), "gap": round(gap, 3), "accuracy_on_slice": round(accuracy, 3),
+            "verdict": "over-predicts" if gap > 0.03 else "under-predicts" if gap < -0.03 else "well calibrated (within 3 points)",
+            "model": m["model_name"], "charter": m["charter"],
+            "reading": "Positive gap: the model overstates risk here. Negative: it understates it. Measured on the neutral evaluation set."}
+
+
+@T.tool("what_if", "Change ONE feature of ONE record and report how the predicted risk and band move. Hypothetical: nothing is written. Record-level: scope applies.",
+        T.obj_schema({"member": ("string", "the member that holds the record"), "record_id": ("string", "record id, for example LG-02374"),
+                      "feature": ("string", "a feature name, for example followup_scheduled"), "value": ("number", "the new value in human units")}),
+        kind="model")
+def what_if(member, record_id, feature, value):
+    r = D.record(member, record_id)
+    if r is None:
+        return {"error": f"no record {record_id} at {member}"}
+    m = _m()
+    if feature not in m["features"]:
+        return {"error": f"{feature} is not a model feature; choose from {m['features']}"}
+    before = M.score(r, m)
+    changed = dict(r)
+    changed[feature] = value
+    after = M.score(changed, m)
+    t = m["threshold_high_risk"]
+    return {"member": member, "record_id": record_id, "feature": feature, "from": r[feature], "to": value,
+            "probability_before": round(before, 3), "probability_after": round(after, 3), "change": round(after - before, 3),
+            "band_before": M.band(before, t), "band_after": M.band(after, t),
+            "caution": "Association in the model, not a proven cause. Use it to discuss options, not to decide care."}

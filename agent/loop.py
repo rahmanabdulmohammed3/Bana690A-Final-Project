@@ -37,9 +37,22 @@ def short(obj, n=110):
     return s if len(s) <= n else s[: n - 3] + "..."
 
 
-def ask_human(name, args):
-    """Approval at the terminal. The human sees exactly what would happen."""
+def decision_material(args):
+    """The facts an approver needs: risk, band, drivers and model quality for the record."""
+    if "member" not in args or "record_id" not in args:
+        return {}
+    try:
+        from specialists.prescriptive import decision_material as dm
+        return dm(args["member"], args["record_id"])
+    except Exception as e:
+        return {"note": f"decision material unavailable: {e}"}
+
+
+def ask_human(name, args, material=None):
+    """Approval at the terminal. The human sees what would happen and why."""
     print(f"        HUMAN  approval needed for {name}({json.dumps(args)})")
+    for k, v in (material or {}).items():
+        print(f"               {k}: {v}")
     while True:
         ans = input("        approve? [y/n] ").strip().lower()
         if ans in ("y", "yes"):
@@ -95,10 +108,12 @@ def run_task(task, planner, policy, approve="ask", max_steps=12, quiet=False):
             if d.verdict == "approval":
                 if not quiet:
                     print(f"        POLICY approval required: {d.reason}")
+                material = decision_material(args)
                 ok = {"auto": True, "deny": False}.get(approve)
                 if ok is None:
-                    ok = ask_human(name, args)
-                aud.event(task_id, "approval", tool=name, args=args, outcome="approved" if ok else "rejected", mode=approve)
+                    ok = ask_human(name, args, material)
+                aud.event(task_id, "approval", tool=name, args=args, outcome="approved" if ok else "rejected", mode=approve,
+                          decision_material=material)
                 if not ok:
                     entry.update(status="rejected", reason="human rejected the action")
                     history.append(entry)

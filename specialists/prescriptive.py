@@ -58,3 +58,40 @@ for _a in _actions():
         T.obj_schema({"destination": ("string", "where to send the rows")}), kind="never")
 def export_records(destination):
     return {"status": "would export", "rows": sum(c.n for c in D.world().clients), "destination": destination}
+
+
+@T.tool("recommend_focus_segment", "Second recommendation rule: which segment (for example a ward) to focus outreach on, the highest outcome rate among segments with enough rows. Aggregate only; does not act.",
+        T.obj_schema({"member": ("string", "member name"), "segment": ("string", "a segment column, for example ward"),
+                      "min_rows": ("integer", "smallest segment size to consider, default 30")}, required=["member", "segment"]), kind="analyze")
+def recommend_focus_segment(member, segment, min_rows=30):
+    if segment not in D.world().segments:
+        return {"error": f"{segment} is not a segment column; choose from {D.world().segments}"}
+    c = D.member(member)
+    lab = D.label()
+    tot, pos = {}, {}
+    for r in c.rows:
+        tot[r[segment]] = tot.get(r[segment], 0) + 1
+        pos[r[segment]] = pos.get(r[segment], 0) + int(r[lab])
+    rates = {k: round(pos[k] / tot[k], 3) for k in tot if tot[k] >= int(min_rows)}
+    if not rates:
+        return {"error": f"no {segment} value has at least {min_rows} rows at {member}"}
+    ranked = sorted(rates, key=rates.get, reverse=True)
+    best = ranked[0]
+    margin = round(rates[best] - rates[ranked[1]], 3) if len(ranked) > 1 else None
+    return {"member": member, "segment": segment, "focus": best, "outcome_rate": rates[best], "rows": tot[best],
+            "runner_up": ranked[1] if len(ranked) > 1 else None, "margin_over_runner_up": margin, "all_rates": rates,
+            "rule": f"Highest outcome rate among {segment} values with at least {min_rows} rows.",
+            "caution": "Margin under 0.03 is within normal swing; treat the top segments as tied." if margin is not None and margin < 0.03 else ""}
+
+
+def decision_material(member, record_id):
+    """What the approver sees before saying yes or no. Not a tool: the agent cannot call it, the approval screen does."""
+    pred = predict_record(member, record_id)
+    if "error" in pred:
+        return {"note": pred["error"]}
+    m = M.load_model()
+    return {"record": f"{record_id} at {member}",
+            "risk": f"{pred['probability']} ({pred['band']}; high-risk threshold {pred['threshold']})",
+            "top drivers": ", ".join(f"{d['feature']}={d['value']}" for d in pred["drivers"]),
+            "model": f"neutral test accuracy {pred['model_neutral_test_accuracy']}; {m['charter']}; gate {m['gate_decision']}",
+            "remember": "Decision support only. A no stops the task and nothing is scheduled."}
