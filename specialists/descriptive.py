@@ -51,3 +51,22 @@ def trend_by_month(member):
     hi = max(rates, key=rates.get)
     lo = min(rates, key=rates.get)
     return {"member": member, "rate_by_month": rates, "highest_month": hi, "lowest_month": lo}
+
+
+@T.tool("compare_month_over_month", "Outcome rate in one month versus the month before, for one member. Aggregate only.",
+        T.obj_schema({"member": ("string", "member name"), "month": ("integer", "month 2 to 12")}), kind="read")
+def compare_month_over_month(member, month):
+    c = D.member(member)
+    lab = D.label()
+    month = int(month)
+    tot, pos = defaultdict(int), defaultdict(int)
+    for r in c.rows:
+        m = int(r["month"])
+        tot[m] += 1
+        pos[m] += int(r[lab])
+    if tot[month] == 0 or tot[month - 1] == 0:
+        return {"error": f"no rows for month {month} or month {month - 1} at {member}"}
+    now_rate, prev_rate = pos[month] / tot[month], pos[month - 1] / tot[month - 1]
+    return {"member": member, "month": month, "rate": round(now_rate, 3), "previous_month_rate": round(prev_rate, 3),
+            "change": round(now_rate - prev_rate, 3), "rows_this_month": tot[month], "rows_previous_month": tot[month - 1],
+            "caution": "Monthly rates swing; with about 200 rows a change under about 0.09 can be chance."}

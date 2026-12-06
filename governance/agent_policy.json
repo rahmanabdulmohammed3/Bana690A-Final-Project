@@ -1,6 +1,6 @@
 {
   "policy_name": "Lakeshore Consortium Analytics Agent Policy",
-  "policy_version": "1.1",
+  "policy_version": "1.2",
   "system": "Lakeshore consortium analytics agent team",
   "owner": "Lakeshore General Health IT (team: replace with your team)",
   "approved_by": "Consortium Steering Committee (team: replace with your governance owner)",
@@ -20,7 +20,10 @@
     "request_home_visit",
     "calibration_check",
     "what_if",
-    "recommend_focus_segment"
+    "recommend_focus_segment",
+    "compare_month_over_month",
+    "driver_sign_across_members",
+    "explain_change"
   ],
   "approval_required": [
     "schedule_followup_call",
