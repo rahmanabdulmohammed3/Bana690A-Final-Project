@@ -4,7 +4,7 @@
 
 ## Who reads what, and how often
 
-Role holders are from our proposal; the governance and CI owner still has to be named.
+Role holders are from our proposal. The governance and CI owner is Abdul Rahman Mohammed.
 
 | Evidence | Reader | How often | Looking for |
 |---|---|---|---|

@@ -2,7 +2,7 @@
 
 **Status: checkpoint draft, Nov 30.** Generated starting point: `artifacts/checkpoint/agent_card.md`. Evidence: `artifacts/checkpoint/` (seven traces, `agent_audit_log.jsonl`, `audit_summary.json`, `eval_scripted.txt`). Regenerate it all with `bash experiments/checkpoint_runs.sh`.
 
-Policy: `governance/agent_policy.json`, **v1.5**. Owner: the BANA 690A team (Abdul Rahman Mohammed, Sharon Das, Myong Pak). Approver: the team's governance and CI owner (to be named).
+Policy: `governance/agent_policy.json`, **v1.5**. Owner: the BANA 690A team (Abdul Rahman Mohammed, Sharon Das, Myong Pak). Approver: Abdul Rahman Mohammed, governance and CI owner.
 
 ## Purpose and limits
 

@@ -2,7 +2,7 @@
 
 **Status: checkpoint draft, Nov 30.** 13 rows. Rows 1 to 4 are specific to agents. Likelihood and impact are rated Low, Medium or High (L/M/H). Each mitigation points to the control and where it lives in the repository; "Evidence" is where you can see the control work.
 
-Owners use the roles from our proposal. The team must still put a name on every role, and the governance and CI owner in particular is not named yet.
+Owners use the roles from our proposal. The governance and CI owner is Abdul Rahman Mohammed; the team must still put names on the other roles.
 
 | # | Risk | L | I | Owner | Mitigation (control, where in the repo) | Evidence | NIST AI RMF |
 |---|---|---|---|---|---|---|---|

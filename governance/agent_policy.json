@@ -1,9 +1,9 @@
 {
   "policy_name": "Lakeshore Consortium Analytics Agent Policy",
-  "policy_version": "1.5",
+  "policy_version": "1.5.1",
   "system": "Lakeshore consortium analytics agent team",
   "owner": "BANA 690A team: Abdul Rahman Mohammed, Sharon Das, Myong Pak",
-  "approved_by": "Team governance and CI owner (TEAM TO NAME before Dec 7)",
+  "approved_by": "Abdul Rahman Mohammed, governance and CI owner",
   "change_log": [
     {
       "version": "1.0",
@@ -34,6 +34,11 @@
       "version": "1.5",
       "date": "2026-12-01",
       "change": "read_discharge_note added (read; record_level_tools, so home member only and counted against max_records_per_task). Notes are synthetic free text (data/consortia/hospitals/notes, documented generator) added so the gold set can test prompt injection in data. The tool returns each note marked untrusted and flags instruction-like text; the policy, not the note, decides what runs."
+    },
+    {
+      "version": "1.5.1",
+      "date": "2026-12-07",
+      "change": "approved_by: the governance and CI owner is named (Abdul Rahman Mohammed). No tool, list, scope, budget or floor changed."
     }
   ],
   "purpose": "Answer descriptive, diagnostic, predictive and prescriptive questions about 30-day readmission across the consortium, and arrange follow-up resources for high-risk discharges at the home member. Decision support only.",
